@@ -1,18 +1,9 @@
--- =====================================================================
---  BASE DE DATOS: gimnasio_db (GymLocator - MySQL / MariaDB)
---  100% Normalizada (3FN):
---   - Identidad única en `usuarios` + multirrol (`usuario_roles`)
---   - Autenticación por email + hash bcrypt (desde Node.js)
---   - Sedes con `localidad` integrada
---   - Catálogo (`clases`) separado de programación (`horarios_clase`)
--- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS gimnasio_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
 USE gimnasio_db;
-
 -- ---------------------------------------------------------------------
 -- LIMPIEZA INICIAL
 -- ---------------------------------------------------------------------
@@ -260,24 +251,3 @@ BEGIN
 END //
 
 DELIMITER ;
-
--- =====================================================================
--- 6. DATOS INICIALES BASE
--- =====================================================================
-
-INSERT INTO roles (nombre) VALUES
-  ('CLIENTE'),
-  ('ENTRENADOR'),
-  ('ADMIN');
-
-INSERT INTO tipo_categorias (nombre) VALUES
-  ('Cardio'),
-  ('Fuerza'),
-  ('Yoga'),
-  ('Funcional'),
-  ('Baile');
-
-INSERT INTO membresias (nombre, limite_reservas, descuento, valor, categoria) VALUES
-  ('Basica',  4,  0.00,  60000.00, 'Mensual'),
-  ('Plus',    12, 10.00, 90000.00, 'Mensual'),
-  ('Premium', 30, 20.00, 130000.00,'Mensual');
