@@ -1,11 +1,3 @@
--- =====================================================================
---  BASE DE DATOS: gimnasio_db (GymLocator - MySQL / MariaDB)
---  100% Normalizada (3FN):
---   - Identidad única en `usuarios` + multirrol (`usuario_roles`)
---   - Autenticación por email + hash bcrypt (desde Node.js)
---   - Sedes con `localidad` integrada
---   - Catálogo (`clases`) separado de programación (`horarios_clase`)
--- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS gimnasio_db
   CHARACTER SET utf8mb4
@@ -194,48 +186,8 @@ CREATE TABLE membresias_usuario (
 ) ENGINE=InnoDB;
 
 -- =====================================================================
--- 5. AUDITORÍA Y VALIDACIÓN DE CUPOS (TRIGGERS)
+-- 5.VALIDACIÓN DE CUPOS (TRIGGERS)
 -- =====================================================================
-
-CREATE TABLE auditoria_usuarios (
-  id_auditoria INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  id_usuario   INT UNSIGNED NOT NULL,
-  accion       VARCHAR(30)  NOT NULL,
-  detalle      VARCHAR(255) NULL,
-  fecha        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id_auditoria),
-  KEY idx_aud_usuario (id_usuario)
-) ENGINE=InnoDB;
-
-DELIMITER //
-
-CREATE TRIGGER trg_usuario_ai
-AFTER INSERT ON usuarios
-FOR EACH ROW
-BEGIN
-  INSERT INTO auditoria_usuarios (id_usuario, accion, detalle)
-  VALUES (NEW.id_usuario, 'REGISTRO', CONCAT('Usuario registrado: ', NEW.email));
-END //
-
-CREATE TRIGGER trg_usuario_au
-AFTER UPDATE ON usuarios
-FOR EACH ROW
-BEGIN
-  IF NEW.password <> OLD.password THEN
-    INSERT INTO auditoria_usuarios (id_usuario, accion, detalle)
-    VALUES (NEW.id_usuario, 'CAMBIO_PASSWORD', 'Contraseña actualizada');
-  END IF;
-
-  IF NEW.bloqueado = 1 AND OLD.bloqueado = 0 THEN
-    INSERT INTO auditoria_usuarios (id_usuario, accion, detalle)
-    VALUES (NEW.id_usuario, 'BLOQUEO', 'Cuenta bloqueada por intentos fallidos');
-  END IF;
-
-  IF NEW.bloqueado = 0 AND OLD.bloqueado = 1 THEN
-    INSERT INTO auditoria_usuarios (id_usuario, accion, detalle)
-    VALUES (NEW.id_usuario, 'DESBLOQUEO', 'Cuenta desbloqueada');
-  END IF;
-END //
 
 CREATE TRIGGER trg_validar_cupo
 BEFORE INSERT ON reservas_clases
@@ -281,3 +233,140 @@ INSERT INTO membresias (nombre, limite_reservas, descuento, valor, categoria) VA
   ('Basica',  4,  0.00,  60000.00, 'Mensual'),
   ('Plus',    12, 10.00, 90000.00, 'Mensual'),
   ('Premium', 30, 20.00, 130000.00,'Mensual');
+
+
+  -- JOINS 
+  SELECT 
+  h.id_horario, c.nombre AS clase, c.descripcion, tc.nombre AS categoria,
+  s.nombre AS sede, s.localidad,
+  CONCAT(u.nombre, ' ', u.apellido) AS entrenador,
+  h.fecha, h.hora_inicio, h.hora_fin, h.num_cupo,
+  (h.num_cupo - COUNT(r.id_usuario)) AS cupos_disponibles
+FROM horarios_clase h
+INNER JOIN clases c ON h.id_clase = c.id_clase
+INNER JOIN tipo_categorias tc ON c.id_tipo_cat = tc.id_tipo_cat
+INNER JOIN sedes s ON h.id_sede = s.id_sede
+INNER JOIN perfil_entrenador pe ON h.id_entrenador = pe.id_entrenador
+INNER JOIN usuarios u ON pe.id_usuario = u.id_usuario
+LEFT JOIN reservas_clases r ON h.id_horario = r.id_horario AND r.estado <> 'cancelada'
+WHERE h.estado = 'activa' AND h.fecha >= CURDATE()
+GROUP BY h.id_horario; 
+-- Une el horario con el catálogo de clases, la categoría, la sede y el nombre del entrenador, calculando los cupos libres en tiempo real.
+
+--Mis reservas (Dashboard de Usuario):
+--Muestra las clases reservadas por el usuario autenticado (req.usuario.id_usuario).
+
+SQL
+SELECT 
+  r.id_horario, r.estado AS estado_reserva, r.fecha_reserva,
+  c.nombre AS clase, s.nombre AS sede, s.direccion,
+  h.fecha, h.hora_inicio, h.hora_fin
+FROM reservas_clases r
+INNER JOIN horarios_clase h ON r.id_horario = h.id_horario
+INNER JOIN clases c ON h.id_clase = c.id_clase
+INNER JOIN sedes s ON h.id_sede = s.id_sede
+WHERE r.id_usuario = ?
+ORDER BY h.fecha DESC, h.hora_inicio ASC;
+Listado de entrenadores (para <select> al programar horarios):
+
+SQL
+SELECT pe.id_entrenador, u.id_usuario, u.nombre, u.apellido, u.email, pe.especializacion
+FROM perfil_entrenador pe
+INNER JOIN usuarios u ON pe.id_usuario = u.id_usuario
+WHERE u.estado = 1;
+Membresía activa del usuario:
+
+SQL
+SELECT mu.id_membresia, m.nombre, m.limite_reservas, m.descuento, mu.fecha_inicio, mu.fecha_fin
+FROM membresias_usuario mu
+INNER JOIN membresias m ON mu.id_membresia = m.id_membresia
+WHERE mu.id_usuario = ? AND mu.estado = 1 AND mu.fecha_fin >= CURDATE()
+LIMIT 1;
+-- INSERTS (flujos de negocio con transacciones)
+--Registro de usuario normal (POST /api/auth/registro):
+--Inserta en usuarios (con contraseña ya encriptada por bcryptjs) y le asigna el rol CLIENTE (id_rol = 1).
+
+SQL
+INSERT INTO usuarios (nombre, apellido, tipo_doc, num_doc, email, telefono, password)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+INSERT INTO usuario_roles (id_usuario, id_rol)
+VALUES (?, 1);
+Creación de Entrenador o Admin por el Administrador:
+Inserta en usuarios, asigna dos filas en usuario_roles (1 = CLIENTE y 2 = ENTRENADOR o 3 = ADMIN), y si es entrenador crea su extensión en perfil_entrenador.
+
+SQL
+INSERT INTO usuario_roles (id_usuario, id_rol) VALUES (?, 1), (?, 2);
+INSERT INTO perfil_entrenador (id_usuario, especializacion) VALUES (?, ?);
+Programar horario de clase (Admin):
+
+SQL
+INSERT INTO horarios_clase (id_clase, id_sede, id_entrenador, fecha, hora_inicio, hora_fin, num_cupo)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+Reservar un cupo (Cliente / Admin / Entrenador en modo usuario):
+
+SQL
+INSERT INTO reservas_clases (id_usuario, id_horario)
+VALUES (?, ?);
+--TRIGGERs (automatización y reglas de integridad)
+--(trg_usuario_ai para auditoría de registro, trg_usuario_au para cambios de clave/bloqueos y trg_validar_cupo para evitar sobrecupo)
+
+--Validar membresía activa y límite de reservas antes de reservar (trg_validar_membresia_reserva):
+--Impide que un usuario reserve una clase si no tiene membresía vigente o si ya alcanzó el limite_reservas de su plan en el mes actual.
+
+SQL
+DELIMITER //
+CREATE TRIGGER trg_validar_membresia_reserva
+BEFORE INSERT ON reservas_clases
+FOR EACH ROW
+BEGIN
+  DECLARE v_limite INT DEFAULT NULL;
+  DECLARE v_reservas_mes INT DEFAULT 0;
+
+  SELECT m.limite_reservas INTO v_limite
+  FROM membresias_usuario mu
+  INNER JOIN membresias m ON mu.id_membresia = m.id_membresia
+  WHERE mu.id_usuario = NEW.id_usuario
+    AND mu.estado = 1
+    AND CURDATE() BETWEEN mu.fecha_inicio AND mu.fecha_fin
+  LIMIT 1;
+
+  IF v_limite IS NULL THEN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Necesitas una membresía activa para reservar clases';
+  END IF;
+
+  SELECT COUNT(*) INTO v_reservas_mes
+  FROM reservas_clases
+  WHERE id_usuario = NEW.id_usuario
+    AND estado <> 'cancelada'
+    AND MONTH(fecha_reserva) = MONTH(CURDATE())
+    AND YEAR(fecha_reserva) = YEAR(CURDATE());
+
+  IF v_reservas_mes >= v_limite THEN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Has alcanzado el límite de reservas de tu membresía este mes';
+  END IF;
+END //
+DELIMITER ;
+--Evitar cruce de horarios del mismo entrenador (trg_validar_cruce_entrenador):
+--Evita que el administrador programe al mismo entrenador en dos clases simultáneas.
+
+SQL
+DELIMITER //
+CREATE TRIGGER trg_validar_cruce_entrenador
+BEFORE INSERT ON horarios_clase
+FOR EACH ROW
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM horarios_clase
+    WHERE id_entrenador = NEW.id_entrenador
+      AND fecha = NEW.fecha
+      AND estado = 'activa'
+      AND (NEW.hora_inicio < hora_fin AND NEW.hora_fin > hora_inicio)
+  ) THEN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'El entrenador ya tiene otra clase asignada en ese horario';
+  END IF;
+END //
+DELIMITER ;
