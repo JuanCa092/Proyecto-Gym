@@ -29,9 +29,9 @@ async function login(req, res) {
         // 2. Buscar el usuario por email en la tabla unificada `usuarios`
         const [filas] = await db.query(
             `SELECT id_usuario, nombre, apellido, email, password, estado, intentos_fallidos, bloqueado
-             FROM usuarios
-             WHERE email = ?
-             LIMIT 1`,
+            FROM usuarios
+            WHERE email = ?
+            LIMIT 1`,
             [email]
         );
 
@@ -88,9 +88,9 @@ async function login(req, res) {
         // 6. Obtener todos los roles asignados al usuario (ej. ['CLIENTE', 'ENTRENADOR'])
         const [filasRoles] = await db.query(
             `SELECT r.nombre
-             FROM roles r
-             INNER JOIN usuario_roles ur ON r.id_rol = ur.id_rol
-             WHERE ur.id_usuario = ?`,
+            FROM roles r
+            INNER JOIN usuario_roles ur ON r.id_rol = ur.id_rol
+            WHERE ur.id_usuario = ?`,
             [usuario.id_usuario]
         );
 

@@ -246,12 +246,12 @@ BEGIN
 
   SELECT num_cupo INTO v_cupo
     FROM horarios_clase
-   WHERE id_horario = NEW.id_horario;
+    WHERE id_horario = NEW.id_horario;
 
   SELECT COUNT(*) INTO v_ocupados
     FROM reservas_clases
-   WHERE id_horario = NEW.id_horario
-     AND estado <> 'cancelada';
+    WHERE id_horario = NEW.id_horario
+    AND estado <> 'cancelada';
 
   IF v_ocupados >= v_cupo THEN
     SIGNAL SQLSTATE '45000'
