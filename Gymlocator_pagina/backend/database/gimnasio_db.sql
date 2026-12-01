@@ -4,7 +4,6 @@ CREATE DATABASE IF NOT EXISTS gimnasio_db
   COLLATE utf8mb4_unicode_ci;
 
 USE gimnasio_db;
-
 -- ---------------------------------------------------------------------
 -- LIMPIEZA INICIAL
 -- ---------------------------------------------------------------------
@@ -259,3 +258,23 @@ END //
 
 DELIMITER ;
 
+-- =====================================================================
+-- 6. DATOS INICIALES BASE
+-- =====================================================================
+
+INSERT INTO roles (nombre) VALUES
+  ('CLIENTE'),
+  ('ENTRENADOR'),
+  ('ADMIN');
+
+INSERT INTO tipo_categorias (nombre) VALUES
+  ('Cardio'),
+  ('Fuerza'),
+  ('Yoga'),
+  ('Funcional'),
+  ('Baile');
+
+INSERT INTO membresias (nombre, limite_reservas, descuento, valor, categoria) VALUES
+  ('Basica',  4,  0.00,  60000.00, 'Mensual'),
+  ('Plus',    12, 10.00, 90000.00, 'Mensual'),
+  ('Premium', 30, 20.00, 130000.00,'Mensual');
