@@ -1,9 +1,18 @@
+-- =====================================================================
+--  BASE DE DATOS DEFINITIVA: gimnasio_db (GymLocator - MySQL / MariaDB)
+--  Ajustada según revisión:
+--   - `usuarios`: datos generales + columna `rol` directa
+--   - `empleados`: extensión laboral para ENTRENADOR y ENCARGADO_TI
+--   - `membresias`: contiene fechas de vigencia y estado
+--   - `membresias_usuario`: tabla intermedia pura (solo llaves foráneas)
+-- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS gimnasio_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
 USE gimnasio_db;
+
 -- ---------------------------------------------------------------------
 -- LIMPIEZA INICIAL
 -- ---------------------------------------------------------------------
@@ -18,13 +27,12 @@ DROP TABLE IF EXISTS tipo_categorias;
 DROP TABLE IF EXISTS membresias_usuario;
 DROP TABLE IF EXISTS membresias;
 DROP TABLE IF EXISTS sedes;
-DROP TABLE IF EXISTS usuario_roles;
-DROP TABLE IF EXISTS roles;
+DROP TABLE IF EXISTS empleados;
 DROP TABLE IF EXISTS usuarios;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- =====================================================================
--- 1. USUARIOS Y ROLES GLOBALES
+-- 1. USUARIOS Y EMPLEADOS
 -- =====================================================================
 
 CREATE TABLE usuarios (
@@ -36,8 +44,7 @@ CREATE TABLE usuarios (
   email             VARCHAR(100) NOT NULL,
   telefono          VARCHAR(15)  NOT NULL,
   password          VARCHAR(255) NOT NULL, -- Hash bcrypt generado en Node.js
-  especializacion   VARCHAR(80)  NULL,     -- Solo aplica si tiene rol ENTRENADOR
-  es_admin          TINYINT(1)   NOT NULL DEFAULT 0, -- 1 = Administrador general
+  rol               ENUM('CLIENTE','ENTRENADOR','ENCARGADO_TI','ADMIN') NOT NULL DEFAULT 'CLIENTE',
   estado            TINYINT(1)   NOT NULL DEFAULT 1, -- 1 = activo, 0 = inactivo
   intentos_fallidos TINYINT UNSIGNED NOT NULL DEFAULT 0,
   bloqueado         TINYINT(1)   NOT NULL DEFAULT 0, -- 1 = bloqueado tras 3 fallos
@@ -48,21 +55,18 @@ CREATE TABLE usuarios (
   UNIQUE KEY uq_usuario_doc (tipo_doc, num_doc)
 ) ENGINE=InnoDB;
 
-CREATE TABLE roles (
-  id_rol TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  nombre VARCHAR(20) NOT NULL, -- 'CLIENTE', 'ENTRENADOR', 'ENCARGADO_TI'
-  PRIMARY KEY (id_rol),
-  UNIQUE KEY uq_rol_nombre (nombre)
-) ENGINE=InnoDB;
-
-CREATE TABLE usuario_roles (
-  id_usuario INT UNSIGNED NOT NULL,
-  id_rol     TINYINT UNSIGNED NOT NULL,
-  PRIMARY KEY (id_usuario, id_rol),
-  CONSTRAINT fk_ur_usuario FOREIGN KEY (id_usuario)
-    REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE CASCADE,
-  CONSTRAINT fk_ur_rol FOREIGN KEY (id_rol)
-    REFERENCES roles (id_rol) ON UPDATE CASCADE ON DELETE RESTRICT
+-- Tabla exclusiva para personal interno (Entrenadores y Encargados de TIC)
+CREATE TABLE empleados (
+  id_empleado        INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_usuario         INT UNSIGNED NOT NULL,
+  cargo              VARCHAR(50)  NOT NULL, -- Ej: 'Entrenador Personal', 'Soporte TIC'
+  especializacion    VARCHAR(80)  NULL,     -- Ej: 'Musculación y Funcional', 'Redes y Sistemas'
+  fecha_contratacion DATE         NOT NULL,
+  estado             TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (id_empleado),
+  UNIQUE KEY uq_empleado_usuario (id_usuario),
+  CONSTRAINT fk_empleado_usuario FOREIGN KEY (id_usuario)
+    REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -108,15 +112,15 @@ CREATE TABLE clases (
 ) ENGINE=InnoDB;
 
 CREATE TABLE horarios_clase (
-  id_horario    INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  id_clase      SMALLINT UNSIGNED NOT NULL,
-  id_sede       SMALLINT UNSIGNED NOT NULL,
-  id_entrenador INT UNSIGNED NOT NULL, -- Apunta directo a usuarios(id_usuario)
-  fecha         DATE NOT NULL,
-  hora_inicio   TIME NOT NULL,
-  hora_fin      TIME NOT NULL,
-  num_cupo      SMALLINT UNSIGNED NOT NULL,
-  estado        ENUM('activa','cancelada','finalizada') NOT NULL DEFAULT 'activa',
+  id_horario  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_clase    SMALLINT UNSIGNED NOT NULL,
+  id_sede     SMALLINT UNSIGNED NOT NULL,
+  id_empleado INT UNSIGNED NOT NULL, -- Referencia directa a empleados(id_empleado)
+  fecha       DATE NOT NULL,
+  hora_inicio TIME NOT NULL,
+  hora_fin    TIME NOT NULL,
+  num_cupo    SMALLINT UNSIGNED NOT NULL,
+  estado      ENUM('activa','cancelada','finalizada') NOT NULL DEFAULT 'activa',
   PRIMARY KEY (id_horario),
   CONSTRAINT chk_horario_cupo  CHECK (num_cupo > 0),
   CONSTRAINT chk_horario_horas CHECK (hora_fin > hora_inicio),
@@ -124,8 +128,8 @@ CREATE TABLE horarios_clase (
     REFERENCES clases (id_clase) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_hc_sede FOREIGN KEY (id_sede)
     REFERENCES sedes (id_sede) ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT fk_hc_entrenador FOREIGN KEY (id_entrenador)
-    REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE RESTRICT
+  CONSTRAINT fk_hc_empleado FOREIGN KEY (id_empleado)
+    REFERENCES empleados (id_empleado) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE reservas_clases (
@@ -141,7 +145,7 @@ CREATE TABLE reservas_clases (
 ) ENGINE=InnoDB;
 
 -- =====================================================================
--- 4. MEMBRESÍAS
+-- 4. MEMBRESÍAS (Información completa en `membresias` y FKs puras en `membresias_usuario`)
 -- =====================================================================
 
 CREATE TABLE membresias (
@@ -151,22 +155,21 @@ CREATE TABLE membresias (
   descuento       DECIMAL(5,2) NOT NULL DEFAULT 0.00,
   valor           DECIMAL(10,2) NOT NULL,
   categoria       VARCHAR(20) NULL,
+  fecha_inicio    DATE NOT NULL,
+  fecha_fin       DATE NOT NULL,
   estado          TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (id_membresia),
   UNIQUE KEY uq_nom_membresia (nombre),
-  CONSTRAINT chk_memb_desc CHECK (descuento BETWEEN 0 AND 100)
+  CONSTRAINT chk_memb_desc  CHECK (descuento BETWEEN 0 AND 100),
+  CONSTRAINT chk_memb_fecha CHECK (fecha_fin >= fecha_inicio)
 ) ENGINE=InnoDB;
 
 CREATE TABLE membresias_usuario (
   id_membresia SMALLINT UNSIGNED NOT NULL,
   id_usuario   INT UNSIGNED NOT NULL,
-  fecha_inicio DATE NOT NULL,
-  fecha_fin    DATE NOT NULL,
-  estado       TINYINT(1) NOT NULL DEFAULT 1,
-  PRIMARY KEY (id_membresia, id_usuario, fecha_inicio),
-  CONSTRAINT chk_mu_fecha CHECK (fecha_fin >= fecha_inicio),
+  PRIMARY KEY (id_membresia, id_usuario),
   CONSTRAINT fk_mu_membresia FOREIGN KEY (id_membresia)
-    REFERENCES membresias (id_membresia) ON UPDATE CASCADE ON DELETE RESTRICT,
+    REFERENCES membresias (id_membresia) ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT fk_mu_usuario FOREIGN KEY (id_usuario)
     REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -177,28 +180,28 @@ CREATE TABLE membresias_usuario (
 
 DELIMITER //
 
--- 5.1 Verifica que el usuario asignado sea ENTRENADOR activo y no tenga cruce de horario
+-- 5.1 Verifica que el empleado asignado esté activo, tenga rol ENTRENADOR y no tenga cruce de horario
 CREATE TRIGGER trg_validar_horario_entrenador
 BEFORE INSERT ON horarios_clase
 FOR EACH ROW
 BEGIN
   IF NOT EXISTS (
     SELECT 1
-    FROM usuarios u
-    INNER JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario
-    INNER JOIN roles r ON ur.id_rol = r.id_rol
-    WHERE u.id_usuario = NEW.id_entrenador
+    FROM empleados e
+    INNER JOIN usuarios u ON e.id_usuario = u.id_usuario
+    WHERE e.id_empleado = NEW.id_empleado
+      AND e.estado = 1
       AND u.estado = 1
-      AND r.nombre = 'ENTRENADOR'
+      AND u.rol = 'ENTRENADOR'
   ) THEN
     SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'El usuario asignado no tiene el rol activo de ENTRENADOR';
+    SET MESSAGE_TEXT = 'El empleado asignado no está activo o no tiene el rol ENTRENADOR';
   END IF;
 
   IF EXISTS (
     SELECT 1
     FROM horarios_clase
-    WHERE id_entrenador = NEW.id_entrenador
+    WHERE id_empleado = NEW.id_empleado
       AND fecha = NEW.fecha
       AND estado = 'activa'
       AND (NEW.hora_inicio < hora_fin AND NEW.hora_fin > hora_inicio)
@@ -231,7 +234,7 @@ BEGIN
   END IF;
 END //
 
--- 5.3 Valida cupos si un usuario reactiva una reserva previamente cancelada
+-- 5.3 Valida cupos si se reactiva una reserva previamente cancelada
 CREATE TRIGGER trg_validar_cupo_update
 BEFORE UPDATE ON reservas_clases
 FOR EACH ROW
@@ -262,11 +265,6 @@ DELIMITER ;
 -- 6. DATOS INICIALES BASE
 -- =====================================================================
 
-INSERT INTO roles (nombre) VALUES
-  ('CLIENTE'),
-  ('ENTRENADOR'),
-  ('ADMIN');
-
 INSERT INTO tipo_categorias (nombre) VALUES
   ('Cardio'),
   ('Fuerza'),
@@ -274,7 +272,7 @@ INSERT INTO tipo_categorias (nombre) VALUES
   ('Funcional'),
   ('Baile');
 
-INSERT INTO membresias (nombre, limite_reservas, descuento, valor, categoria) VALUES
-  ('Basica',  4,  0.00,  60000.00, 'Mensual'),
-  ('Plus',    12, 10.00, 90000.00, 'Mensual'),
-  ('Premium', 30, 20.00, 130000.00,'Mensual');
+INSERT INTO membresias (nombre, limite_reservas, descuento, valor, categoria, fecha_inicio, fecha_fin) VALUES
+  ('Basica',  4,  0.00,  60000.00, 'Mensual', '2026-01-01', '2026-12-31'),
+  ('Plus',    12, 10.00, 90000.00, 'Mensual', '2026-01-01', '2026-12-31'),
+  ('Premium', 30, 20.00, 130000.00,'Mensual', '2026-01-01', '2026-12-31');
