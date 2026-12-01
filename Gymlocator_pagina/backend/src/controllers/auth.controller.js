@@ -1,9 +1,8 @@
 /**
  * Controlador de autenticación para GYMLOCATOR.
- * Adaptado al modelo unificado de `usuarios` + `usuario_roles`:
- * - Verifica credenciales con bcryptjs.
- * - Controla bloqueo automático tras 3 intentos fallidos.
- * - Consulta todos los roles del usuario (ej. ['CLIENTE', 'ADMIN']) y los incluye en el JWT.
+ * - Verifica credenciales con bcryptjs contra la tabla `usuarios`.
+ * - Bloquea la cuenta automáticamente tras 3 intentos fallidos.
+ * - Firma el JWT con el `rol` directo del usuario ('CLIENTE', 'ENTRENADOR', 'ENCARGADO_TI', 'ADMIN').
  */
 
 const bcrypt = require('bcryptjs');
@@ -13,7 +12,7 @@ require('dotenv').config();
 
 /**
  * POST /api/auth/login
- * Recibe { email, password } y devuelve { token, usuario } con su arreglo de roles.
+ * Recibe { email, password } y devuelve { token, usuario }.
  */
 async function login(req, res) {
     try {
@@ -26,9 +25,9 @@ async function login(req, res) {
             });
         }
 
-        // 2. Buscar el usuario por email en la tabla unificada `usuarios`
+        // 2. Buscar el usuario por email en la tabla `usuarios`
         const [filas] = await db.query(
-            `SELECT id_usuario, nombre, apellido, email, password, estado, intentos_fallidos, bloqueado
+            `SELECT id_usuario, nombre, apellido, email, password, rol, estado, intentos_fallidos, bloqueado
              FROM usuarios
              WHERE email = ?
              LIMIT 1`,
@@ -79,35 +78,24 @@ async function login(req, res) {
             });
         }
 
-        // 5. Login exitoso: reiniciar intentos fallidos y actualizar último acceso
+        // 5. Login exitoso: reiniciar intentos fallidos y registrar último acceso
         await db.query(
             'UPDATE usuarios SET intentos_fallidos = 0, ultimo_acceso = NOW() WHERE id_usuario = ?',
             [usuario.id_usuario]
         );
 
-        // 6. Obtener todos los roles asignados al usuario (ej. ['CLIENTE', 'ENTRENADOR'])
-        const [filasRoles] = await db.query(
-            `SELECT r.nombre
-             FROM roles r
-             INNER JOIN usuario_roles ur ON r.id_rol = ur.id_rol
-             WHERE ur.id_usuario = ?`,
-            [usuario.id_usuario]
-        );
-
-        const roles = filasRoles.map((r) => r.nombre);
-
-        // 7. Firmar el token JWT incluyendo el arreglo de roles
+        // 6. Firmar el token JWT incluyendo el rol directo del usuario
         const token = jwt.sign(
             {
                 id_usuario: usuario.id_usuario,
                 email: usuario.email,
-                roles
+                rol: usuario.rol
             },
             process.env.JWT_SECRET,
             { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
         );
 
-        // 8. Responder con el token y los datos públicos del usuario
+        // 7. Responder con el token y los datos públicos del usuario
         return res.json({
             token,
             usuario: {
@@ -115,7 +103,7 @@ async function login(req, res) {
                 nombre: usuario.nombre,
                 apellido: usuario.apellido,
                 email: usuario.email,
-                roles
+                rol: usuario.rol
             }
         });
 
