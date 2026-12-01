@@ -1,192 +1,156 @@
-import { useState, useRef, useEffect } from "react";
-import { Button } from "./ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
-import { User, Sun, Moon, LogOut, ChevronDown, LayoutDashboard, Dumbbell } from "lucide-react";
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
-const GYM_BG = "https://images.unsplash.com/photo-1624948465121-96e87ae34a87?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx3b21hbiUyMGRyaW5raW5nJTIwd2F0ZXIlMjBneW0lMjBmaXRuZXNzfGVufDF8fHx8MTc4OTc2MjA0OHww&ixlib=rb-4.1.0&q=80&w=1080";
+const GYM_BG =
+  'https://images.unsplash.com/photo-1624948465121-96e87ae34a87?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx3b21hbiUyMGRyaW5raW5nJTIwd2F0ZXIlMjBneW0lMjBmaXRuZXNzfGVufDF8fHx8MTc4OTc2MjA0OHww&ixlib=rb-4.1.0&q=80&w=1080'
 
-export function Navbar({ onNavigate, isLoggedIn = false, user, onLogout }) {
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef(null);
+// Paneles según el rol (usuario.rol). Todos pueden ver además la vista de cliente.
+const PANELES = [
+  { rol: 'ADMIN', ruta: '/admin', icono: 'bi-speedometer2', texto: 'Panel Admin' },
+  { rol: 'ENTRENADOR', ruta: '/entrenador', icono: 'bi-lightning-charge-fill', texto: 'Panel Entrenador' },
+]
 
-  const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-    document.documentElement.classList.toggle('dark');
-  };
+export default function Navbar() {
+  const navigate = useNavigate()
+  const { usuario, logout } = useAuth()
 
-  const handleNavigation = (page) => {
-    setIsSheetOpen(false);
-    onNavigate(page);
-  };
+  const [oscuro, setOscuro] = useState(
+    document.documentElement.getAttribute('data-bs-theme') === 'dark'
+  )
+  const [cuentaAbierta, setCuentaAbierta] = useState(false)
 
-  // Close dropdown on outside click
-  useEffect(() => {
-    function handleClick(e) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setIsDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-  
+  const alternarTema = () => {
+    const siguiente = !oscuro
+    setOscuro(siguiente)
+    document.documentElement.setAttribute('data-bs-theme', siguiente ? 'dark' : 'light')
+  }
+
+  const irA = (ruta) => {
+    setCuentaAbierta(false)
+    navigate(ruta)
+  }
+
+  const cerrarSesion = () => {
+    logout()
+    navigate('/')
+  }
+
+  const nombreCompleto = usuario ? `${usuario.nombre} ${usuario.apellido}`.trim() : ''
+  const panelesUsuario = usuario ? PANELES.filter((p) => p.rol === usuario.rol) : []
+
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-sm border-b border-primary/20">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            className="text-primary hover:bg-primary/10"
-          >
-            {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
-          </Button>
-          <h1 className="text-2xl text-primary">GymLocator</h1>
-        </div>
-
-        {isLoggedIn && user ? (
-          /* ── Logged-in profile button + dropdown ── */
-          <div className="relative" ref={dropdownRef}>
+    <>
+      <nav className="navbar fixed-top gl-navbar">
+        <div className="container-xl px-4 py-2 d-flex align-items-center justify-content-between">
+          <div className="d-flex align-items-center gap-3">
             <button
-              onClick={() => setIsDropdownOpen((o) => !o)}
-              className="flex items-center gap-2 bg-primary hover:bg-accent text-black px-4 py-2 rounded-md border-2 border-primary transition-colors"
+              type="button"
+              className="btn btn-outline-brand border-0"
+              onClick={alternarTema}
+              aria-label="Cambiar tema"
             >
-              <div className="w-6 h-6 rounded-full bg-black/20 flex items-center justify-center">
-                <User className="w-3.5 h-3.5 text-black" />
-              </div>
-              <span className="text-sm max-w-[120px] truncate">{user.name}</span>
-              <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
+              <i className={`bi ${oscuro ? 'bi-moon-fill' : 'bi-sun-fill'} fs-5`}></i>
             </button>
-
-            {isDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-52 bg-card border-2 border-primary rounded-xl shadow-xl overflow-hidden z-50">
-                {/* User info */}
-                <div className="px-4 py-3 bg-primary/5 border-b border-border">
-                  <p className="text-foreground text-sm truncate">{user.name}</p>
-                  <p className="text-muted-foreground text-xs truncate">{user.email}</p>
-                </div>
-
-                {/* Actions */}
-                <div className="p-1.5 flex flex-col gap-0.5">
-                  <button
-                    onClick={() => { setIsDropdownOpen(false); onNavigate("profile"); }}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-foreground hover:bg-primary hover:text-primary-foreground transition-colors w-full text-left"
-                  >
-                    <User className="w-4 h-4" />
-                    Ver mi perfil
-                  </button>
-                  <button
-                    onClick={() => { setIsDropdownOpen(false); onNavigate("admin"); }}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-foreground hover:bg-primary/10 transition-colors w-full text-left"
-                  >
-                    <LayoutDashboard className="w-4 h-4" />
-                    Panel Admin
-                  </button>
-                  <button
-                    onClick={() => { setIsDropdownOpen(false); onNavigate("trainer"); }}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-foreground hover:bg-primary/10 transition-colors w-full text-left"
-                  >
-                    <Dumbbell className="w-4 h-4" />
-                    Panel Entrenador
-                  </button>
-                  <div className="h-px bg-border my-1" />
-                  <button
-                    onClick={() => { setIsDropdownOpen(false); onLogout?.(); }}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-destructive hover:bg-destructive/10 transition-colors w-full text-left"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    Cerrar sesión
-                  </button>
-                </div>
-              </div>
-            )}
+            <h1 className="h3 mb-0 gl-brand" role="button" onClick={() => navigate('/')}>
+              GymLocator
+            </h1>
           </div>
-        ) : (
-          /* ── Guest sheet ── */
-          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-            <SheetTrigger className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 bg-primary text-black hover:bg-accent border-2 border-primary">
-              <User className="w-4 h-4" />
-              Mi Cuenta
-            </SheetTrigger>
-            <SheetContent className="p-0 border-l border-primary/30 overflow-hidden">
-              {/* Gym background */}
-              <div
-                className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: `url(${GYM_BG})` }}
-              />
-              <div className="absolute inset-0 bg-black/78" />
 
-              {/* Foreground content */}
-              <div className="relative z-10 h-full flex flex-col px-6 py-8">
-                <SheetHeader className="mb-8 text-left">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-9 h-9 rounded-xl bg-primary/20 border border-primary/40 flex items-center justify-center">
-                      <Dumbbell className="w-5 h-5 text-primary" />
-                    </div>
-                    <span className="text-primary text-xl font-medium">GymLocator</span>
-                  </div>
-                  <SheetTitle className="text-primary text-2xl">Mi Cuenta</SheetTitle>
-                  <SheetDescription className="text-primary/60">
-                    Accede a tu cuenta o crea una nueva
-                  </SheetDescription>
-                </SheetHeader>
+          {usuario ? (
+            /* ── Usuario autenticado: botón de perfil + dropdown ── */
+            <div className="dropdown">
+              <button
+                type="button"
+                className="btn btn-brand d-flex align-items-center gap-2"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                <span className="gl-avatar">
+                  <i className="bi bi-person-fill"></i>
+                </span>
+                <span className="small text-truncate gl-nombre">{nombreCompleto}</span>
+                <i className="bi bi-chevron-down small"></i>
+              </button>
 
-                <div className="flex flex-col gap-3">
-                  <button
-                    onClick={() => handleNavigation("login")}
-                    className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-black/50 hover:bg-black/70 border border-primary/30 hover:border-primary/60 text-primary transition-all text-sm font-medium"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <User className="w-4 h-4 text-primary" />
-                    </div>
-                    Iniciar Sesión
+              <ul className="dropdown-menu dropdown-menu-end shadow gl-dropdown">
+                <li className="px-3 py-2 border-bottom">
+                  <p className="mb-0 small text-truncate">{nombreCompleto}</p>
+                  <p className="mb-0 small text-body-secondary text-truncate">{usuario.email}</p>
+                </li>
+                <li>
+                  <button className="dropdown-item d-flex align-items-center gap-2 py-2" onClick={() => navigate('/perfil')}>
+                    <i className="bi bi-person"></i> Ver mi perfil
                   </button>
-
-                  <button
-                    onClick={() => handleNavigation("register")}
-                    className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-primary hover:bg-primary/90 text-black transition-all text-sm font-medium"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-black/10 flex items-center justify-center">
-                      <User className="w-4 h-4 text-black" />
-                    </div>
-                    Registrarse
+                </li>
+                {panelesUsuario.map((p) => (
+                  <li key={p.ruta}>
+                    <button className="dropdown-item d-flex align-items-center gap-2 py-2" onClick={() => navigate(p.ruta)}>
+                      <i className={`bi ${p.icono}`}></i> {p.texto}
+                    </button>
+                  </li>
+                ))}
+                <li><hr className="dropdown-divider" /></li>
+                <li>
+                  <button className="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" onClick={cerrarSesion}>
+                    <i className="bi bi-box-arrow-right"></i> Cerrar sesión
                   </button>
+                </li>
+              </ul>
+            </div>
+          ) : (
+            /* ── Invitado: botón que abre el panel lateral ── */
+            <button type="button" className="btn btn-brand d-flex align-items-center gap-2" onClick={() => setCuentaAbierta(true)}>
+              <i className="bi bi-person-fill"></i> Mi Cuenta
+            </button>
+          )}
+        </div>
+      </nav>
 
-                  <div className="h-px bg-primary/20 my-2" />
+      {/* ── Panel lateral (offcanvas) para invitados ── */}
+      {!usuario && cuentaAbierta && (
+        <>
+          <div
+            className="offcanvas offcanvas-end show gl-offcanvas"
+            style={{ visibility: 'visible', backgroundImage: `url(${GYM_BG})` }}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gl-cuenta-titulo"
+          >
+            <div className="gl-offcanvas-overlay"></div>
 
-                  <button
-                    onClick={() => handleNavigation("admin")}
-                    className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-black/50 hover:bg-black/70 border border-primary/20 hover:border-primary/40 text-primary/80 hover:text-primary transition-all text-sm"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center">
-                      <LayoutDashboard className="w-4 h-4 text-primary" />
-                    </div>
-                    Panel Admin
-                  </button>
-
-                  <button
-                    onClick={() => handleNavigation("trainer")}
-                    className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-black/50 hover:bg-black/70 border border-primary/20 hover:border-primary/40 text-primary/80 hover:text-primary transition-all text-sm"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center">
-                      <Dumbbell className="w-4 h-4 text-primary" />
-                    </div>
-                    Panel Entrenador
-                  </button>
-                </div>
-
-                <div className="mt-auto pt-6 border-t border-primary/15">
-                  <p className="text-primary/40 text-xs text-center">GymLocator · Bogotá, Colombia</p>
-                </div>
+            <div className="offcanvas-header position-relative">
+              <div className="d-flex align-items-center gap-2">
+                <span className="gl-icon-box"><i className="bi bi-lightning-charge-fill"></i></span>
+                <span className="gl-brand fs-5">GymLocator</span>
               </div>
-            </SheetContent>
-          </Sheet>
-        )}
-      </div>
-    </nav>
-  );
+              <button type="button" className="btn-close btn-close-white" aria-label="Cerrar" onClick={() => setCuentaAbierta(false)}></button>
+            </div>
+
+            <div className="offcanvas-body position-relative d-flex flex-column px-4 pb-4">
+              <h2 id="gl-cuenta-titulo" className="h3 gl-brand">Mi Cuenta</h2>
+              <p className="gl-brand-muted mb-4">Accede a tu cuenta o crea una nueva</p>
+
+              <div className="d-grid gap-3">
+                <button className="btn gl-offcanvas-item d-flex align-items-center gap-3 text-start" onClick={() => irA('/login')}>
+                  <span className="gl-icon-box"><i className="bi bi-person-fill"></i></span>
+                  Iniciar Sesión
+                </button>
+                <button className="btn btn-brand d-flex align-items-center gap-3 text-start py-3" onClick={() => irA('/register')}>
+                  <span className="gl-icon-box gl-icon-box-dark"><i className="bi bi-person-plus-fill"></i></span>
+                  Registrarse
+                </button>
+              </div>
+
+              <div className="mt-auto pt-4 border-top gl-border-brand">
+                <p className="small text-center gl-brand-muted mb-0">GymLocator · Bogotá, Colombia</p>
+              </div>
+            </div>
+          </div>
+          <div className="offcanvas-backdrop fade show" onClick={() => setCuentaAbierta(false)}></div>
+        </>
+      )}
+    </>
+  )
 }
