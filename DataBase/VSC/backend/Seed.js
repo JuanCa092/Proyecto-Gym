@@ -1,115 +1,71 @@
 /**
- * Seed de GYMLOCATOR.
+ * Script inicial (Seeder) para GYMLOCATOR.
+ * Crea el usuario administrador principal con rol 'ADMIN' y contraseña encriptada (bcryptjs),
+ * y registra una sede inicial vinculada a ese administrador.
  *
- * La estructura de la base de datos (tablas usuarios, roles, usuario_roles, etc.)
- * se crea importando el archivo SQL de gimnasio_db en phpMyAdmin. Ese archivo
- * no trae datos, así que este script se encarga de lo mínimo para poder entrar:
- *   1. Crea los roles ADMIN, ENTRENADOR y CLIENTE si no existen.
- *   2. Crea el usuario administrador definido en .env (contraseña con bcrypt).
- *   3. Le asigna el rol ADMIN en usuario_roles.
- *
- * Es idempotente: se puede ejecutar varias veces sin duplicar nada y nunca
- * modifica la contraseña de un usuario que ya existe.
+ * Ejecutar desde la carpeta backend/ con:
+ *   node seed.js
  */
 
-require('dotenv').config();
-const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
+const db = require('./src/config/db');
+require('dotenv').config();
 
-const ROLES = ['ADMIN', 'ENTRENADOR', 'CLIENTE'];
-
-async function seed() {
-  const {
-    DB_HOST = 'localhost',
-    DB_PORT = 3306,
-    DB_USER = 'root',
-    DB_PASSWORD = '',
-    DB_NAME,
-    SEED_ADMIN_NOMBRE = 'Administrador',
-    SEED_ADMIN_APELLIDO = 'Principal',
-    SEED_ADMIN_EMAIL,
-    SEED_ADMIN_PASSWORD,
-    SEED_ADMIN_TIPO_DOC = 'CC',
-    SEED_ADMIN_NUM_DOC = '1000000001',
-    SEED_ADMIN_TELEFONO = '3000000001',
-  } = process.env;
-
-  if (!DB_NAME || !SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD) {
-    console.error('Faltan variables en .env (DB_NAME, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD)');
-    process.exit(1);
-  }
-
-  const email = SEED_ADMIN_EMAIL.trim().toLowerCase();
-
-  // Nos conectamos directamente a la base: debe existir con sus tablas ya creadas
-  const conexion = await mysql.createConnection({
-    host: DB_HOST,
-    port: Number(DB_PORT),
-    user: DB_USER,
-    password: DB_PASSWORD,
-    database: DB_NAME,
-  });
-
-  try {
-    await conexion.beginTransaction();
+async function ejecutarSeed() {
+    const connection = await db.getConnection();
 
     try {
-      // 1. Roles base (INSERT IGNORE respeta el índice único de roles.nombre)
-      for (const rol of ROLES) {
-        await conexion.query('INSERT IGNORE INTO roles (nombre) VALUES (?)', [rol]);
-      }
+        console.log('Iniciando seed de GymLocator...');
+        await connection.beginTransaction();
 
-      const [[rolAdmin]] = await conexion.query('SELECT id_rol FROM roles WHERE nombre = ?', ['ADMIN']);
+        const adminEmail = 'admin@gymlocator.com';
+        const adminPasswordPlano = 'Admin123*';
 
-      // 2. Usuario administrador: se crea solo si el correo no existe
-      const [filas] = await conexion.query('SELECT id_usuario FROM usuarios WHERE email = ? LIMIT 1', [email]);
-
-      let idUsuario;
-      let creado = false;
-
-      if (filas.length > 0) {
-        idUsuario = filas[0].id_usuario;
-      } else {
-        const hash = await bcrypt.hash(SEED_ADMIN_PASSWORD, 10);
-        const [resultado] = await conexion.query(
-          `INSERT INTO usuarios (nombre, apellido, tipo_doc, num_doc, email, telefono, password)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [SEED_ADMIN_NOMBRE, SEED_ADMIN_APELLIDO, SEED_ADMIN_TIPO_DOC, SEED_ADMIN_NUM_DOC, email, SEED_ADMIN_TELEFONO, hash]
+        // 1. Verificar si el administrador ya existe para evitar duplicados
+        const [existente] = await connection.query(
+            'SELECT id_usuario FROM usuarios WHERE email = ? LIMIT 1',
+            [adminEmail]
         );
-        idUsuario = resultado.insertId;
-        creado = true;
-      }
 
-      // 3. Asignar el rol ADMIN (no hace nada si ya lo tenía)
-      const [asignacion] = await conexion.query(
-        'INSERT IGNORE INTO usuario_roles (id_usuario, id_rol) VALUES (?, ?)',
-        [idUsuario, rolAdmin.id_rol]
-      );
+        if (existente.length > 0) {
+            console.log(`El usuario administrador (${adminEmail}) ya existe. No se realizaron cambios.`);
+            await connection.rollback();
+            return;
+        }
 
-      await conexion.commit();
+        // 2. Encriptar la contraseña con bcryptjs (10 rondas de salt)
+        const passwordHash = await bcrypt.hash(adminPasswordPlano, 10);
 
-      console.log(`Roles verificados: ${ROLES.join(', ')}`);
-      if (creado) {
-        console.log(`Administrador creado: ${email}`);
-      } else if (asignacion.affectedRows > 0) {
-        console.log(`El usuario ${email} ya existía; se le asignó el rol ADMIN. Su contraseña no se modificó.`);
-      } else {
-        console.log(`El administrador ${email} ya existe con rol ADMIN. No se hicieron cambios.`);
-      }
+        // 3. Insertar el usuario administrador con rol = 'ADMIN'
+        const [resultadoUsuario] = await connection.query(
+            `INSERT INTO usuarios (nombre, apellido, tipo_doc, num_doc, email, telefono, password, rol)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'ADMIN')`,
+            ['Admin', 'Principal', 'CC', '1000000001', adminEmail, '3000000001', passwordHash]
+        );
+
+        const idAdmin = resultadoUsuario.insertId;
+
+        // 4. Crear una sede inicial vinculada al administrador
+        await connection.query(
+            `INSERT INTO sedes (nombre, localidad, admin_id, direccion, telefono)
+             VALUES (?, ?, ?, ?, ?)`,
+            ['GymLocator Suba', 'Suba', idAdmin, 'Av. Suba # 115-20', '6017654321']
+        );
+
+        await connection.commit();
+        console.log('Seed completado con éxito:');
+        console.log(`  - Correo Admin: ${adminEmail}`);
+        console.log(`  - Contraseña:   ${adminPasswordPlano}`);
+        console.log('  - Rol:          ADMIN');
+        console.log('  - Sede inicial: GymLocator Suba (Suba)');
+
     } catch (error) {
-      await conexion.rollback();
-      throw error;
+        await connection.rollback();
+        console.error('Error al ejecutar seed.js:', error);
+    } finally {
+        connection.release();
+        process.exit(0);
     }
-  } finally {
-    await conexion.end();
-  }
 }
 
-seed().catch((error) => {
-  if (['ER_BAD_DB_ERROR', 'ER_NO_SUCH_TABLE'].includes(error.code)) {
-    console.error('La base de datos no está lista. Crea gimnasio_db e importa el archivo SQL en phpMyAdmin, y vuelve a ejecutar el seed.');
-  } else {
-    console.error('Error ejecutando el seed:', error.message);
-  }
-  process.exit(1);
-});
+ejecutarSeed();

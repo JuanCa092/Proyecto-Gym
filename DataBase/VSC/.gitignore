@@ -27,11 +27,10 @@ dist-ssr
 node_modules/
 Backend/node_modules/
 frontend/node_modules/
-node_modules/
 
 # Variables de entorno (credenciales y secretos)
 .env
-backend/.env
+Backend/.env
 frontend/.env
 
 # Compilados y logs
