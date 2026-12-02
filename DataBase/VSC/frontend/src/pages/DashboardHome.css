@@ -1,0 +1,381 @@
+.gym-home {
+  --home-accent: #ffbd00;
+  --home-text: #f5f5f5;
+  --home-muted: #c5c5c5;
+  min-height: 100vh;
+  background: #090909;
+  color: var(--home-text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.gym-home *,
+.gym-home *::before,
+.gym-home *::after {
+  box-sizing: border-box;
+}
+
+.gym-home__header {
+  position: relative;
+  z-index: 2;
+  height: 72px;
+  background: #050505;
+  border-bottom: 1px solid rgb(255 189 0 / 20%);
+}
+
+.gym-home__header-content {
+  width: min(1120px, calc(100% - 40px));
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gym-home__brand-group {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.gym-home__theme-toggle,
+.gym-home__brand {
+  color: var(--home-accent);
+}
+
+.gym-home__theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.gym-home__brand {
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.gym-home__account,
+.gym-home__primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 9px;
+  background: var(--home-accent);
+  color: #111;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.gym-home__account:hover,
+.gym-home__primary-action:hover {
+  background: #ffd04d;
+  color: #111;
+  transform: translateY(-1px);
+}
+
+.gym-home__hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: max(620px, calc(100svh - 72px));
+  place-items: center;
+  overflow: hidden;
+  padding: 80px 24px;
+  text-align: center;
+}
+
+.gym-home__hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 68%), rgb(0 0 0 / 57%)),
+    url('https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=2000&q=85')
+      center 48% / cover no-repeat;
+  content: '';
+}
+
+.gym-home__hero-content {
+  width: min(650px, 100%);
+  margin-top: -22px;
+}
+
+.gym-home__title {
+  margin: 0 0 16px;
+  color: var(--home-accent);
+  font-size: clamp(34px, 5vw, 46px);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+
+.gym-home__description {
+  margin: 0 auto 29px;
+  color: #dedede;
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.55;
+}
+
+.gym-home__primary-action {
+  min-height: 46px;
+  padding: 0 29px;
+  font-size: 16px;
+}
+
+.gym-home__quick-link {
+  position: absolute;
+  top: 4px;
+  left: 16px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--home-accent);
+  color: #111;
+  transition: transform 160ms ease;
+}
+
+.gym-home__quick-link:hover {
+  color: #111;
+  transform: scale(1.05);
+}
+
+.gym-home__scroll-link {
+  position: absolute;
+  bottom: 17px;
+  left: 50%;
+  display: inline-flex;
+  color: var(--home-accent);
+  transform: translateX(-50%);
+  animation: gym-home-bounce 1.8s infinite;
+}
+
+.gym-home__discover {
+  padding: 82px 24px 72px;
+  background: #fff;
+  color: #171717;
+}
+
+.gym-home__discover-heading {
+  width: min(650px, 100%);
+  margin: 0 auto 50px;
+  text-align: center;
+}
+
+.gym-home__discover h2 {
+  margin: 0 0 17px;
+  color: #171717;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.gym-home__discover-heading p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.gym-home__filters {
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  padding: 24px;
+  border: 1.5px solid var(--home-accent);
+  border-radius: 11px;
+  text-align: left;
+}
+
+.gym-home__filters-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 19px;
+  color: #171717;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.gym-home__filters-title svg {
+  color: #e5a900;
+}
+
+.gym-home__filters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gym-home__filter {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gym-home__filter label {
+  color: #4b5563;
+  font-size: 13px;
+}
+
+.gym-home__filter input,
+.gym-home__filter select {
+  width: 100%;
+  min-height: 37px;
+  padding: 0 12px;
+  border: 1px solid #f4cf66;
+  border-radius: 8px;
+  background: #f7f7f7;
+  color: #171717;
+  font: inherit;
+  font-size: 13px;
+}
+
+.gym-home__filter input:disabled,
+.gym-home__filter select:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.gym-home__results-count {
+  width: min(1280px, 100%);
+  margin: 47px auto 18px;
+  color: #737b87;
+  font-size: 13px;
+}
+
+.gym-home__empty-state {
+  display: flex;
+  width: min(1280px, 100%);
+  min-height: 190px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px dashed #d8d8d8;
+  border-radius: 10px;
+  color: #737b87;
+  text-align: center;
+}
+
+.gym-home__empty-state > svg {
+  color: #d7a000;
+}
+
+.gym-home__empty-state h3 {
+  margin: 0;
+  color: #252525;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.gym-home__empty-state p {
+  max-width: 520px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.gym-home--light {
+  --home-text: #171717;
+  --home-muted: #555;
+  background: #fff;
+}
+
+.gym-home--light .gym-home__header {
+  background: #fff;
+}
+
+.gym-home--light .gym-home__hero::before {
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 53%), rgb(0 0 0 / 40%)),
+    url('https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=2000&q=85')
+      center 48% / cover no-repeat;
+}
+
+@keyframes gym-home-bounce {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, 7px);
+  }
+}
+
+@media (max-width: 600px) {
+  .gym-home__header-content {
+    width: calc(100% - 28px);
+  }
+
+  .gym-home__brand-group {
+    gap: 12px;
+  }
+
+  .gym-home__brand {
+    font-size: 19px;
+  }
+
+  .gym-home__account {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .gym-home__hero {
+    min-height: calc(100svh - 72px);
+    padding: 72px 22px;
+  }
+
+  .gym-home__hero-content {
+    margin-top: 0;
+  }
+
+  .gym-home__discover {
+    padding: 58px 18px 48px;
+  }
+
+  .gym-home__discover-heading {
+    margin-bottom: 34px;
+  }
+
+  .gym-home__discover-heading p {
+    font-size: 15px;
+  }
+
+  .gym-home__filters {
+    padding: 18px;
+  }
+
+  .gym-home__filters-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .gym-home__results-count {
+    margin-top: 32px;
+  }
+
+  .gym-home__quick-link {
+    left: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gym-home__scroll-link {
+    animation: none;
+  }
+}
