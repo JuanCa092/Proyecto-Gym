@@ -261,18 +261,3 @@ END //
 
 DELIMITER ;
 
--- =====================================================================
--- 6. DATOS INICIALES BASE
--- =====================================================================
-
-INSERT INTO tipo_categorias (nombre) VALUES
-  ('Cardio'),
-  ('Fuerza'),
-  ('Yoga'),
-  ('Funcional'),
-  ('Baile');
-
-INSERT INTO membresias (nombre, limite_reservas, descuento, valor, categoria, fecha_inicio, fecha_fin) VALUES
-  ('Basica',  4,  0.00,  60000.00, 'Mensual', '2026-01-01', '2026-12-31'),
-  ('Plus',    12, 10.00, 90000.00, 'Mensual', '2026-01-01', '2026-12-31'),
-  ('Premium', 30, 20.00, 130000.00,'Mensual', '2026-01-01', '2026-12-31');
