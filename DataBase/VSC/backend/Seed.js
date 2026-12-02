@@ -1,7 +1,10 @@
 /**
  * Script inicial (Seeder) para GYMLOCATOR.
- * Crea el administrador principal (es_admin = 1) con contraseña encriptada (bcryptjs),
- * le asigna el rol operativo CLIENTE en `usuario_roles` y registra una sede inicial.
+ * Crea el usuario administrador principal con rol 'ADMIN' y contraseña encriptada (bcryptjs),
+ * y registra una sede inicial vinculada a ese administrador.
+ *
+ * Ejecutar desde la carpeta backend/ con:
+ *   node seed.js
  */
 
 const bcrypt = require('bcryptjs');
@@ -33,28 +36,16 @@ async function ejecutarSeed() {
         // 2. Encriptar la contraseña con bcryptjs (10 rondas de salt)
         const passwordHash = await bcrypt.hash(adminPasswordPlano, 10);
 
-        // 3. Insertar el usuario administrador con es_admin = 1
+        // 3. Insertar el usuario administrador con rol = 'ADMIN'
         const [resultadoUsuario] = await connection.query(
-            `INSERT INTO usuarios (nombre, apellido, tipo_doc, num_doc, email, telefono, password, es_admin)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+            `INSERT INTO usuarios (nombre, apellido, tipo_doc, num_doc, email, telefono, password, rol)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'ADMIN')`,
             ['Admin', 'Principal', 'CC', '1000000001', adminEmail, '3000000001', passwordHash]
         );
 
         const idAdmin = resultadoUsuario.insertId;
 
-        // 4. Asignar el rol CLIENTE en `usuario_roles` para que también acceda al dashboard normal
-        const [rolesCliente] = await connection.query(
-            "SELECT id_rol FROM roles WHERE nombre = 'CLIENTE' LIMIT 1"
-        );
-
-        if (rolesCliente.length > 0) {
-            await connection.query(
-                'INSERT INTO usuario_roles (id_usuario, id_rol) VALUES (?, ?)',
-                [idAdmin, rolesCliente[0].id_rol]
-            );
-        }
-
-        // 5. Crear una sede inicial vinculada al administrador
+        // 4. Crear una sede inicial vinculada al administrador
         await connection.query(
             `INSERT INTO sedes (nombre, localidad, admin_id, direccion, telefono)
              VALUES (?, ?, ?, ?, ?)`,
@@ -65,7 +56,7 @@ async function ejecutarSeed() {
         console.log('Seed completado con éxito:');
         console.log(`  - Correo Admin: ${adminEmail}`);
         console.log(`  - Contraseña:   ${adminPasswordPlano}`);
-        console.log('  - Privilegios:  es_admin = 1 + rol CLIENTE');
+        console.log('  - Rol:          ADMIN');
         console.log('  - Sede inicial: GymLocator Suba (Suba)');
 
     } catch (error) {
