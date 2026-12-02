@@ -261,3 +261,145 @@ END //
 
 DELIMITER ;
 
+-- JOINS 
+SELECT 
+  h.id_horario,
+  c.nombre AS clase,
+  c.descripcion,
+  tc.nombre AS categoria,
+  s.nombre AS sede,
+  s.localidad,
+  s.direccion,
+  CONCAT(u.nombre, ' ', u.apellido) AS entrenador,
+  e.especializacion,
+  h.fecha,
+  h.hora_inicio,
+  h.hora_fin,
+  h.num_cupo,
+  (h.num_cupo - COUNT(r.id_usuario)) AS cupos_disponibles
+FROM horarios_clase h
+INNER JOIN clases c ON h.id_clase = c.id_clase
+INNER JOIN tipo_categorias tc ON c.id_tipo_cat = tc.id_tipo_cat
+INNER JOIN sedes s ON h.id_sede = s.id_sede
+INNER JOIN empleados e ON h.id_empleado = e.id_empleado
+INNER JOIN usuarios u ON e.id_usuario = u.id_usuario
+LEFT JOIN reservas_clases r 
+  ON h.id_horario = r.id_horario AND r.estado <> 'cancelada'
+WHERE h.estado = 'activa' 
+  AND h.fecha >= CURDATE()
+GROUP BY h.id_horario
+ORDER BY h.fecha ASC, h.hora_inicio ASC;
+
+SELECT 
+  r.id_horario,
+  r.estado AS estado_reserva,
+  r.fecha_reserva,
+  c.nombre AS clase,
+  tc.nombre AS categoria,
+  s.nombre AS sede,
+  s.localidad,
+  s.direccion,
+  CONCAT(u.nombre, ' ', u.apellido) AS entrenador,
+  h.fecha,
+  h.hora_inicio,
+  h.hora_fin
+FROM reservas_clases r
+INNER JOIN horarios_clase h ON r.id_horario = h.id_horario
+INNER JOIN clases c ON h.id_clase = c.id_clase
+INNER JOIN tipo_categorias tc ON c.id_tipo_cat = tc.id_tipo_cat
+INNER JOIN sedes s ON h.id_sede = s.id_sede
+INNER JOIN empleados e ON h.id_empleado = e.id_empleado
+INNER JOIN usuarios u ON e.id_usuario = u.id_usuario
+WHERE r.id_usuario = ?
+ORDER BY h.fecha DESC, h.hora_inicio ASC;
+
+SELECT 
+  m.id_membresia,
+  m.nombre,
+  m.limite_reservas,
+  m.descuento,
+  m.valor,
+  m.categoria,
+  m.fecha_inicio,
+  m.fecha_fin,
+  m.estado
+FROM membresias_usuario mu
+INNER JOIN membresias m ON mu.id_membresia = m.id_membresia
+WHERE mu.id_usuario = ? 
+  AND m.estado = 1;
+
+  SELECT 
+  u.id_usuario,
+  u.nombre,
+  u.apellido,
+  u.num_doc,
+  u.email,
+  u.telefono,
+  m.nombre AS plan
+FROM membresias_usuario mu
+INNER JOIN usuarios u ON mu.id_usuario = u.id_usuario
+INNER JOIN membresias m ON mu.id_membresia = m.id_membresia
+WHERE m.id_membresia = ?;
+
+SELECT 
+  h.id_horario,
+  c.nombre AS clase,
+  s.nombre AS sede,
+  s.localidad,
+  h.fecha,
+  h.hora_inicio,
+  h.hora_fin,
+  h.num_cupo,
+  COUNT(r.id_usuario) AS inscritos,
+  h.estado
+FROM horarios_clase h
+INNER JOIN empleados e ON h.id_empleado = e.id_empleado
+INNER JOIN clases c ON h.id_clase = c.id_clase
+INNER JOIN sedes s ON h.id_sede = s.id_sede
+LEFT JOIN reservas_clases r 
+  ON h.id_horario = r.id_horario AND r.estado <> 'cancelada'
+WHERE e.id_usuario = ?
+GROUP BY h.id_horario
+ORDER BY h.fecha ASC, h.hora_inicio ASC;
+
+SELECT 
+  e.id_empleado,
+  u.id_usuario,
+  u.nombre,
+  u.apellido,
+  u.tipo_doc,
+  u.num_doc,
+  u.email,
+  u.telefono,
+  u.rol,
+  e.cargo,
+  e.especializacion,
+  e.fecha_contratacion,
+  e.estado
+FROM empleados e
+INNER JOIN usuarios u ON e.id_usuario = u.id_usuario
+WHERE u.estado = 1;
+
+SELECT 
+  s.id_sede,
+  s.nombre AS sede,
+  s.localidad,
+  s.direccion,
+  s.telefono,
+  s.estado,
+  u.id_usuario AS admin_id,
+  CONCAT(u.nombre, ' ', u.apellido) AS administrador,
+  u.email AS correo_admin
+FROM sedes s
+INNER JOIN usuarios u ON s.admin_id = u.id_usuario;
+
+SELECT 
+  c.id_clase,
+  c.nombre AS clase,
+  c.descripcion,
+  c.estado,
+  tc.id_tipo_cat,
+  tc.nombre AS categoria
+FROM clases c
+INNER JOIN tipo_categorias tc ON c.id_tipo_cat = tc.id_tipo_cat
+WHERE c.estado = 1;
