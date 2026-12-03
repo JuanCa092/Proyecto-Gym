@@ -1,17 +1,19 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 import { iniciarSesion } from "../api/authService";
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
+export function AuthProvider({ children, demoUser = null }) {
     
-    const [usuario, setUsuario] = useState(null);
+    const [usuario, setUsuario] = useState(demoUser);
 
-    const [cargando, setCargando] = useState(true);
+    const [cargando, setCargando] = useState(!demoUser);
 
     
     useEffect(() => {
+        if (demoUser) return;
+
         const usuarioGuardado = localStorage.getItem('usuario');
         const tokenGuardado = localStorage.getItem('token');
     
@@ -21,7 +23,7 @@ export function AuthProvider({ children }) {
         }
 
         setCargando(false);
-    }, []);
+    }, [demoUser]);
 
     async function login(email, password) {
         
@@ -34,9 +36,11 @@ export function AuthProvider({ children }) {
     }
 
     function logout() {
-        localStorage.removeItem('token');
-        localStorage.removeItem('usuario');
-        setUsuario(null);
+        if (!demoUser) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+        }
+        setUsuario(demoUser);
     }
 
 const value = useMemo(() => ({

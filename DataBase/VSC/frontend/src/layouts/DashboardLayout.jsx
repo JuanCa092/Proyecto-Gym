@@ -7,9 +7,9 @@
 //Outlet marca el punto de donde se pinta la ruta hija activa
 import { Outlet } from 'react-router-dom';
 //menu lateral de navegacion
-import Sidebar from '../components/common/Sidebar.jsx';
+import { Navbar as Sidebar } from '../Components/Common/Sidebar.jsx';
 //Barra superior con usuario y boton de salir
-import Topbar from '../components/common/Topbar.jsx'
+import Topbar from '../Components/Common/Topbar.jsx';
 
 //No recibe props: se usa como "element" de la ruta / dashboard en App.jsx
 function DashboardLayout() {

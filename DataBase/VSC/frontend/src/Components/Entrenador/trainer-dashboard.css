@@ -1,0 +1,140 @@
+.trainer-dashboard-shell {
+  --trainer-accent: #ffc400;
+  --trainer-background: #0f0f0f;
+  --trainer-card: #1a1a1a;
+  --trainer-border: #343434;
+  --trainer-foreground: #f5f5f5;
+  --trainer-muted: #a1a1aa;
+  color: var(--trainer-foreground);
+  background: var(--trainer-background);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+#root .trainer-dashboard-shell {
+  background: var(--trainer-background);
+}
+
+.trainer-dashboard-shell > aside {
+  width: 228px;
+  min-width: 228px;
+  background: #090909;
+  border-color: #262626;
+}
+
+.trainer-dashboard-shell > aside > div:first-child {
+  min-height: 58px;
+  background: #090909;
+  border-color: #262626;
+}
+
+.trainer-dashboard-shell aside nav button {
+  min-height: 36px;
+  background: transparent;
+  color: #d1d5db;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.trainer-dashboard-shell aside nav button[data-active="true"] {
+  color: #111;
+  background: var(--trainer-accent);
+  font-weight: 600;
+}
+
+.trainer-dashboard-shell aside nav button:not([data-active="true"]):hover {
+  color: #fff;
+  background: #1f2937;
+}
+
+.trainer-dashboard-shell aside .border-t {
+  border-color: #262626;
+}
+
+.trainer-dashboard-shell aside > div:last-child > button {
+  min-height: 36px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trainer-dashboard-shell > div > nav {
+  min-height: 58px;
+  background: #1b1b1b;
+  border-color: #443500;
+}
+
+.trainer-dashboard-shell > div > nav h1 {
+  color: var(--trainer-accent);
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.trainer-dashboard-shell .bg-background,
+.trainer-dashboard-shell [class~="bg-muted/20"] {
+  background: var(--trainer-background);
+}
+
+.trainer-dashboard-shell .bg-card {
+  background: var(--trainer-card);
+}
+
+.trainer-dashboard-shell .text-foreground {
+  color: var(--trainer-foreground);
+}
+
+.trainer-dashboard-shell .text-muted-foreground {
+  color: var(--trainer-muted);
+}
+
+.trainer-dashboard-shell .border-border {
+  border-color: var(--trainer-border);
+}
+
+.trainer-dashboard-shell > div > div > div {
+  max-width: 816px;
+  padding-top: 30px;
+  padding-bottom: 32px;
+}
+
+.trainer-dashboard-shell h2 {
+  color: var(--trainer-foreground);
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.trainer-dashboard-shell h3,
+.trainer-dashboard-shell h4 {
+  color: var(--trainer-foreground);
+}
+
+.trainer-dashboard-shell input,
+.trainer-dashboard-shell textarea,
+.trainer-dashboard-shell select {
+  color: var(--trainer-foreground);
+  background: var(--trainer-card);
+  border-color: var(--trainer-border);
+}
+
+.trainer-dashboard-shell input:focus,
+.trainer-dashboard-shell textarea:focus,
+.trainer-dashboard-shell select:focus {
+  border-color: #d4a600;
+  outline: 2px solid rgb(255 196 0 / 18%);
+}
+
+@media (max-width: 767px) {
+  .trainer-dashboard-shell > aside {
+    width: 228px;
+    min-width: 228px;
+  }
+
+  .trainer-dashboard-shell > div > div > div {
+    padding: 24px 18px;
+  }
+
+  .trainer-dashboard-shell .grid-cols-3 {
+    grid-template-columns: 1fr;
+  }
+}
