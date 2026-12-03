@@ -192,6 +192,7 @@ export default function RutinasPage() {
               type="button"
               className="text-yellow-400 hover:text-yellow-300"
               aria-label="Cambiar tema"
+              border-color="yellow-400"
             >
               <Sun size={18} />
             </button>
