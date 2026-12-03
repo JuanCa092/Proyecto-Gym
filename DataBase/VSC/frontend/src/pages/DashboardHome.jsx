@@ -1,17 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
     ArrowDown,
     Dumbbell,
+    LayoutDashboard,
+    LogIn,
     Moon,
     Search,
     Sun,
+    UserPlus,
     UserRound,
 } from 'lucide-react';
+import SidebarLeft from '../Components/Common/SidebarLeft';
 import './DashboardHome.css';
 
 function DashboardHome() {
     const [isLightTheme, setIsLightTheme] = useState(false);
+    const [isAccountOpen, setIsAccountOpen] = useState(false);
+
+    useEffect(() => {
+        if (!isAccountOpen) return undefined;
+
+        const handleEscape = (event) => {
+            if (event.key === 'Escape') setIsAccountOpen(false);
+        };
+
+        document.addEventListener('keydown', handleEscape);
+        document.body.classList.add('gym-account-open');
+
+        return () => {
+            document.removeEventListener('keydown', handleEscape);
+            document.body.classList.remove('gym-account-open');
+        };
+    }, [isAccountOpen]);
 
     return (
     <div className={`gym-home${isLightTheme ? ' gym-home--light' : ''}`}>
@@ -32,20 +53,92 @@ function DashboardHome() {
                     </Link>
                 </div>
 
-                <Link to="/login" className="gym-home__account">
+                <button
+                    type="button"
+                    className="gym-home__account"
+                    onClick={() => setIsAccountOpen(true)}
+                    aria-expanded={isAccountOpen}
+                    aria-controls="gym-account-sidebar">
                     <UserRound size={16} aria-hidden="true" />
                     <span>Mi Cuenta</span>
-                </Link>
+                </button>
             </div>
         </header>
 
+        <div
+            className={`gym-account${isAccountOpen ? ' gym-account--open' : ''}`}
+            aria-hidden={!isAccountOpen}>
+            <button
+                type="button"
+                className="gym-account__backdrop"
+                onClick={() => setIsAccountOpen(false)}
+                aria-label="Cerrar Mi Cuenta"
+                tabIndex={isAccountOpen ? 0 : -1}
+            />
+            <aside
+                id="gym-account-sidebar"
+                className="gym-account__sidebar"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="gym-account-title">
+                <div className="gym-account__header">
+                    <div className="gym-account__brand">
+                        <span className="gym-account__brand-icon" aria-hidden="true">
+                            <Dumbbell size={20} />
+                        </span>
+                        <span>GymLocator</span>
+                    </div>
+                    <h2 id="gym-account-title">Mi Cuenta</h2>
+                    <p>Accede a tu cuenta o crea una nueva</p>
+                </div>
+
+                <nav className="gym-account__menu" aria-label="Opciones de cuenta">
+                    <Link
+                        to="/login"
+                        className="gym-account__link gym-account__link--outline"
+                        onClick={() => setIsAccountOpen(false)}>
+                        <span className="gym-account__link-icon" aria-hidden="true">
+                            <LogIn size={18} />
+                        </span>
+                        Iniciar Sesión
+                    </Link>
+                    <Link
+                        to="/registro"
+                        className="gym-account__link gym-account__link--primary"
+                        onClick={() => setIsAccountOpen(false)}>
+                        <span className="gym-account__link-icon" aria-hidden="true">
+                            <UserPlus size={18} />
+                        </span>
+                        Registrarse
+                    </Link>
+
+                    <div className="gym-account__divider" />
+
+                    <Link
+                        to="/admin"
+                        className="gym-account__link gym-account__link--muted"
+                        onClick={() => setIsAccountOpen(false)}>
+                        <span className="gym-account__link-icon" aria-hidden="true">
+                            <LayoutDashboard size={18} />
+                        </span>
+                        Panel Admin
+                    </Link>
+                    <Link
+                        to="/entrenador"
+                        className="gym-account__link gym-account__link--muted"
+                        onClick={() => setIsAccountOpen(false)}>
+                        <span className="gym-account__link-icon" aria-hidden="true">
+                            <Dumbbell size={18} />
+                        </span>
+                        Panel Entrenador
+                    </Link>
+                </nav>
+            </aside>
+        </div>
+
         <main>
             <section className="gym-home__hero" aria-labelledby="gym-home-title">
-                <a href="#sedes"
-                className="gym-home__quick-link"
-                aria-label="Descubre GymLocator">
-                    <Dumbbell size={19} aria-hidden="true" />
-                </a>
+                <SidebarLeft />
 
                 <div className="gym-home__hero-content">
                     <h1 id="gym-home-title" className="gym-home__title">
