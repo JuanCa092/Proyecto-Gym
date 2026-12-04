@@ -11,7 +11,7 @@ const navigationItems = [
     { label: 'Membresías', href: '#membresias', Icon: CreditCard },
     {
         label: 'Rutinas de entrenamiento',
-        href: '#rutinas',
+        href: '/rutinas',
         Icon: BarChart3,
     },
     { label: 'Ver Sedes', href: '#sedes', Icon: MapPin },
