@@ -27,6 +27,12 @@ async function login(req, res) {
 
         // 2. Buscar el usuario por email en la tabla `usuarios`
         const [filas] = await db.query(
+<<<<<<<<< Temporary merge branch 1:DataBase/VSC/backend/src/controllers/auth.controller.js
+            `SELECT id_usuario, nombre, apellido, email, password, estado, intentos_fallidos, bloqueado
+            FROM usuarios
+            WHERE email = ?
+            LIMIT 1`,
+=========
             `SELECT id_usuario, nombre, apellido, email, password, rol, estado, intentos_fallidos, bloqueado
              FROM usuarios
              WHERE email = ?
@@ -84,7 +90,22 @@ async function login(req, res) {
             [usuario.id_usuario]
         );
 
+<<<<<<<<< Temporary merge branch 1:DataBase/VSC/backend/src/controllers/auth.controller.js
+        // 6. Obtener todos los roles asignados al usuario (ej. ['CLIENTE', 'ENTRENADOR'])
+        const [filasRoles] = await db.query(
+            `SELECT r.nombre
+            FROM roles r
+            INNER JOIN usuario_roles ur ON r.id_rol = ur.id_rol
+            WHERE ur.id_usuario = ?`,
+            [usuario.id_usuario]
+        );
+
+        const roles = filasRoles.map((r) => r.nombre);
+
+        // 7. Firmar el token JWT incluyendo el arreglo de roles
+=========
         // 6. Firmar el token JWT incluyendo el rol directo del usuario
+>>>>>>>>> Temporary merge branch 2:Gymlocator_pagina/backend/src/controllers/auth.controller.js
         const token = jwt.sign(
             {
                 id_usuario: usuario.id_usuario,

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 
@@ -7,11 +8,13 @@ import DashboardLayout from './layouts/DashboardLayout';
 
 // Paginas publicas y privadas de la aplicacion
 import { LoginPage } from './pages/LoginPage';
+=======
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+
+>>>>>>> d7f2ee8f24ba76ddd21d8ef70865236ef6060af3
 import DashboardHome from './pages/DashboardHome';
-import UsuariosPage from './pages/UsuariosPage';
-import CategoriasPage from './pages/CategoriasPage';
-import SubcategoriasPage from './pages/SubcategoriasPage';
-import ProductosPage from './pages/ProductosPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegistrarUsuarioView } from './pages/PaginaRegistro';
 import NotFoundPage from './pages/NotFoundPage';
 import TrainerDashboard from './Components/Entrenador/TrainerDashboard';
 import AdminDashboard from './Components/Admin/AdminDashboard';
@@ -200,10 +203,20 @@ function AdminPreview() {
   );
 }
 
-// Componente raiz: se renderiza dentro de <BrowserRouter> (ver main.jsx)
 function App() {
+  const navigate = useNavigate();
+
+  const handleLoginNavigation = (page) => {
+    if (page === 'register') {
+      navigate('/registro');
+    } else if (page === 'home') {
+      navigate('/');
+    }
+  };
+
   return (
     <Routes>
+<<<<<<< HEAD
       {/* Ruta raiz: manda directo al login (si ya hay sesion,
           ProtectedRoute se encargara de dejarlo pasar al dashboard) */}
       <Route path="/" element={<Navigate to="/login" replace />} />
@@ -230,6 +243,16 @@ function App() {
       </Route>
 
       {/* Cualquier otra URL que no coincida con las anteriores */}
+=======
+      <Route path="/" element={<DashboardHome />} />
+      <Route
+        path="/login"
+        element={<LoginPage onNavigate={handleLoginNavigation} />}
+      />
+      <Route path="/registro" element={<RegistrarUsuarioView />} />
+      <Route path="/register" element={<Navigate to="/registro" replace />} />
+      <Route path="/inicio" element={<Navigate to="/" replace />} />
+>>>>>>> d7f2ee8f24ba76ddd21d8ef70865236ef6060af3
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
