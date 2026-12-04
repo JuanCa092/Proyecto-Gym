@@ -212,16 +212,14 @@ export function RegistrarUsuarioView({ onCreateAccount = () => {} }) {
                     {steps[step - 1]}
                   </span>
                 </div>
-                <div
-                  className={`h-[5px] overflow-hidden rounded-full ${
+                <div className={`h-[5px] overflow-hidden rounded-full ${
                     isDark ? "bg-slate-800" : "bg-slate-100"
                   }`}
                   role="progressbar"
                   aria-valuemin={1}
                   aria-valuemax={2}
                   aria-valuenow={step}
-                  aria-label={`Paso ${step} de 2`}
-                >
+                  aria-label={`Paso ${step} de 2`}>
                   <div
                     className="h-full rounded-full bg-amber-400 transition-all duration-300"
                     style={{ width: `${step * 50}%` }}
@@ -245,7 +243,7 @@ export function RegistrarUsuarioView({ onCreateAccount = () => {} }) {
                               ? "border-slate-700 text-slate-400"
                               : "border-slate-200 text-slate-500"
                         }`}
-                      >
+>
                         {stepNumber}
                       </span>
                     </div>

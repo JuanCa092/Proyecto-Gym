@@ -74,7 +74,7 @@ React solo se encarga de la interfaz grafica para el resto utilizaremos:
 - 9.3 src/context/authContext.jsx
 - 9.3 src/page/LoginPage.jsx
 
-- 10 Construir el esqueleto de visual del panel de administracion ( sedebar + barra superior ) y proteger las rutas
+- 10 Construir el esqueleto de visual del panel de administracion ( sidebar + barra superior ) y proteger las rutas
 del dashboard para que solo se puedan ver si hay sesion activa
 - 10.2 archivos a crear
  * frontend/src/routes/ProtectedRoutes.jsx

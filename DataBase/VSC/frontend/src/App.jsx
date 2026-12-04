@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
-
-import DashboardHome from './pages/DashboardHome';
+import ProtectedRoute from './routes/ProtectedRoutes';
+import DashboardLayout from './layouts/DashboardLayout';
 import { LoginPage } from './pages/LoginPage';
 import { RegistrarUsuarioView } from './pages/PaginaRegistro';
+import DashboardHome from './pages/DashboardHome';
 import NotFoundPage from './pages/NotFoundPage';
+import RutinasPage from './pages/Rutrinas-Entrenamiento';
 
 function App() {
   const navigate = useNavigate();
@@ -19,6 +21,7 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<DashboardHome />} />
+      <Route path="/rutinas" element={<RutinasPage />} />
       <Route
         path="/login"
         element={<LoginPage onNavigate={handleLoginNavigation} />}
@@ -26,10 +29,16 @@ function App() {
       <Route path="/registro" element={<RegistrarUsuarioView />} />
       <Route path="/register" element={<Navigate to="/registro" replace />} />
       <Route path="/inicio" element={<Navigate to="/" replace />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route index element={<DashboardHome />} />
+        </Route>
+      </Route>
+
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
 
-// Exportamos App para que main.jsx lo pueda renderizar
 export default App;
