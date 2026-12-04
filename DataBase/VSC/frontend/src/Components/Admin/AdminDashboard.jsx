@@ -1,15 +1,29 @@
 import { useState } from 'react'
 import {
-  NavLink, Routes, Route, Navigate,
+  Routes, Route, Navigate,
   useLocation, useMatch, useNavigate, useParams,
 } from 'react-router-dom'
 import { useAuth } from '../../context/authContext'
+import { useGymData } from '../../context/GymDataContext'
 import SedesView from './SedesView'
 import SedeDetail from './SedeDetail'
 import ClasesAdminView from './ClasesAdminView'
 import RegistrarUsuarioView from './RegistrarUsuariosView'
 import UsuariosView from './UsuariosView'
 import UsuarioDetail from './UsuarioDetail'
+import AdminSidebar from './components/AdminSidebar'
+import DashboardHome from './components/DashboardHome'
+import {
+  SEDES_INICIALES,
+  CLASES_INICIALES,
+  USUARIOS_INICIALES,
+  ENTRENADORES,
+  ESPECIALIDADES,
+  LOCALIDADES_BOGOTA,
+  HORARIOS,
+  DURACIONES,
+  NIVELES,
+} from '../../mocks/adminData'
 import './admin-dashboard.css'
 
 const EMPTY_LIST = []
@@ -24,100 +38,6 @@ const MENU = [
 ]
 
 /* ════════════════════════════════════════════════════════════
-   Dashboard (resumen)
-   ════════════════════════════════════════════════════════════ */
-function DashboardView({ nombre, sedes = EMPTY_LIST, clases = EMPTY_LIST, basePath }) {
-  const navigate = useNavigate()
-  const totalClasesAsignadas = sedes.reduce(
-    (acc, sede) => acc + (sede.id_clases_asignadas?.length ?? 0),
-    0,
-  )
-
-  return (
-    <div className="flex-grow-1 overflow-auto bg-body">
-      <div className="container py-4" style={{ maxWidth: '64rem' }}>
-        <div className="mb-4">
-          <h2 className="fs-2 mb-1">Bienvenido, {nombre ?? 'Administrador'}</h2>
-          <p className="text-body-secondary mb-0">
-            Gestiona tus sedes y clases de entrenamiento asignadas.
-          </p>
-        </div>
-
-        <p className="gl-label mb-3">Tus sedes asignadas</p>
-        {sedes.length === 0 ? (
-          <div className="card p-4 mb-5 text-center text-body-secondary">
-            No hay sedes asignadas todavía.
-          </div>
-        ) : (
-        <div className="row g-4 mb-5">
-          {sedes.map((sede) => {
-            const total = sede.id_clases_asignadas?.length ?? 0
-            return (
-              <div className="col-12 col-md-6" key={sede.id_sede}>
-                <button
-                  type="button"
-                  className="gl-sede-card card w-full flex flex-col items-stretch text-left overflow-hidden"
-                  onClick={() => navigate(`${basePath}/sedes/${sede.id_sede}`)}
-                >
-                  <div className="gl-sede-img">
-                    {sede.imagen_url && <img src={sede.imagen_url} alt={sede.nombre} />}
-                    <div className="gl-sede-img-overlay"></div>
-                    {sede.especialidad && (
-                      <span className="badge rounded-pill bg-primary position-absolute top-0 start-0 m-3">
-                        {sede.especialidad}
-                      </span>
-                    )}
-                    <div className="position-absolute bottom-0 start-0 end-0 p-3">
-                      <h3 className="text-lg text-foreground font-semibold mb-0">{sede.nombre}</h3>
-                      <p className="small mb-0" style={{ color: 'rgba(255,255,255,.7)' }}>
-                        {sede.direccion}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="d-flex align-items-center justify-content-between px-3 py-3">
-                    <span className="small text-body-secondary d-flex align-items-center gap-1">
-                      <i className="bi bi-calendar-check-fill text-primary"></i>
-                      {total} clase{total !== 1 ? 's' : ''} asignada{total !== 1 ? 's' : ''}
-                    </span>
-                    <i className="bi bi-chevron-right small text-body-secondary gl-sede-chevron"></i>
-                  </div>
-                </button>
-              </div>
-            )
-          })}
-        </div>
-        )}
-
-        <p className="gl-label mb-3">Resumen</p>
-        <div className="row g-3">
-          <div className="col-6 col-md-4">
-            <div className="card p-3 h-100">
-              <p className="gl-label mb-1">Sedes</p>
-              <p className="fs-2 fw-semibold mb-0">{sedes.length}</p>
-              <p className="small text-body-secondary mb-0 mt-1">Asignadas a ti</p>
-            </div>
-          </div>
-          <div className="col-6 col-md-4">
-            <div className="card p-3 h-100">
-              <p className="gl-label mb-1">Clases</p>
-              <p className="fs-2 fw-semibold mb-0">{clases.length}</p>
-              <p className="small text-body-secondary mb-0 mt-1">Creadas en total</p>
-            </div>
-          </div>
-          <div className="col-12 col-md-4">
-            <div className="card p-3 h-100">
-              <p className="gl-label mb-1">Clases activas</p>
-              <p className="fs-2 fw-semibold mb-0">{totalClasesAsignadas}</p>
-              <p className="small text-body-secondary mb-0 mt-1">En todas tus sedes</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ════════════════════════════════════════════════════════════
    Auxiliares de ruta
    ════════════════════════════════════════════════════════════ */
 function SedeDetailRoute({
@@ -126,6 +46,7 @@ function SedeDetailRoute({
   onGuardar = null,
   onAsignarClase = null,
   onQuitarClase = null,
+  onEliminar = null,
   basePath,
 }) {
   const { idSede } = useParams()
@@ -143,6 +64,10 @@ function SedeDetailRoute({
       onGuardar={onGuardar ? (cambios) => onGuardar(sede.id_sede, cambios) : null}
       onAsignarClase={onAsignarClase ? (idClase) => onAsignarClase(sede.id_sede, idClase) : null}
       onQuitarClase={onQuitarClase ? (idClase) => onQuitarClase(sede.id_sede, idClase) : null}
+      onEliminar={onEliminar ? () => {
+        onEliminar(sede.id_sede)
+        navigate(`${basePath}/sedes`, { replace: true })
+      } : null}
     />
   )
 }
@@ -169,28 +94,52 @@ function EnConstruccion() {
    ════════════════════════════════════════════════════════════ */
 export default function AdminDashboard({
   basePath = '/admin',
-  sedes = EMPTY_LIST,
-  clases = EMPTY_LIST,
-  usuarios = EMPTY_LIST,
+  sedes: _sedes = SEDES_INICIALES,
+  clases: _clases = CLASES_INICIALES,
+  usuarios: _usuarios = USUARIOS_INICIALES,
   cuentasCreadas = EMPTY_LIST,
-  especialidades = EMPTY_LIST,
-  localidades = EMPTY_LIST,
-  horarios = EMPTY_LIST,
-  duraciones = EMPTY_LIST,
-  niveles = EMPTY_LIST,
-  entrenadores = EMPTY_LIST,
-  onCrearSede = null,
-  onActualizarSede = null,
-  onGuardarSede = null,
-  onAsignarClase = null,
-  onQuitarClase = null,
-  onCrearClase = null,
-  onActualizarClase = null,
-  onCrearCuenta = null,
+  especialidades: _especialidades = ESPECIALIDADES,
+  localidades: _localidades = LOCALIDADES_BOGOTA,
+  horarios: _horarios = HORARIOS,
+  duraciones: _duraciones = DURACIONES,
+  niveles: _niveles = NIVELES,
+  entrenadores: _entrenadores = ENTRENADORES,
+  onCrearSede: _onCrearSede = null,
+  onActualizarSede: _onActualizarSede = null,
+  onGuardarSede: _onGuardarSede = null,
+  onAsignarClase: _onAsignarClase = null,
+  onQuitarClase: _onQuitarClase = null,
+  onCrearClase: _onCrearClase = null,
+  onActualizarClase: _onActualizarClase = null,
+  onEliminarSede: _onEliminarSede = null,
+  onCrearCuenta: _onCrearCuenta = null,
 }) {
+  const gym = useGymData()
+  const sedes = Array.isArray(gym?.sedes) ? gym.sedes : EMPTY_LIST
+  const clases = Array.isArray(gym?.clases) ? gym.clases : EMPTY_LIST
+  const usuarios = Array.isArray(gym?.usuarios) ? gym.usuarios : EMPTY_LIST
+  const especialidades = ESPECIALIDADES
+  const localidades = LOCALIDADES_BOGOTA
+  const horarios = HORARIOS
+  const duraciones = DURACIONES
+  const niveles = NIVELES
+  const entrenadores = ENTRENADORES
+  const onCrearSede = gym.crearSede
+  const onActualizarSede = (sede) => gym.actualizarSede(sede.id_sede, sede)
+  const onGuardarSede = (idSede, cambios) => gym.actualizarSede(idSede, cambios)
+  const onAsignarClase = gym.asignarClase
+  const onQuitarClase = gym.quitarClase
+  const onCrearClase = gym.crearClase
+  const onActualizarClase = gym.actualizarClase
+  const onEliminarSede = gym.eliminarSede
+  const onCrearCuenta = (cuenta) => {
+    const resultado = gym.registrarCuentaAdmin(cuenta)
+    if (!resultado.ok) throw new Error(resultado.mensaje)
+    return resultado.usuario
+  }
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { usuario, logout } = useAuth()
+  const { usuario } = useAuth()
 
   const [sidebarAbierto, setSidebarAbierto] = useState(true)
 
@@ -200,64 +149,27 @@ export default function AdminDashboard({
     ? sedes.find((s) => String(s.id_sede) === matchSede.params.idSede)
     : null
   const ruta = pathname.replace(/\/$/, '') || '/'
-  const menuItems = MENU.map((item) => ({
-    ...item,
-    ruta: item.ruta.replace('/admin', basePath),
-  }))
+  const menuItems = (basePath === '/tic'
+    ? [
+        { icono: 'bi-speedometer2', texto: 'Dashboard', ruta: '/tic', end: true },
+        { icono: 'bi-geo-alt-fill', texto: 'Sedes', ruta: '/tic/sedes' },
+        { icono: 'bi-calendar-check-fill', texto: 'Clases', ruta: '/tic/clases' },
+        { icono: 'bi-people-fill', texto: 'Usuarios', ruta: '/tic/usuarios' },
+        { icono: 'bi-person-plus-fill', texto: 'Registrar entrenador', ruta: '/tic/registrar-entrenador' },
+      ]
+    : MENU.map((item) => ({ ...item, ruta: item.ruta.replace('/admin', basePath) }))
+  )
   const itemActual = menuItems.find((m) => (m.end ? ruta === m.ruta : ruta.startsWith(m.ruta)))
   const titulo = sedeActual?.nombre ?? itemActual?.texto ?? 'Panel de Administración'
 
-  const cerrarSesion = () => {
-    logout()
-    navigate('/')
-  }
-
   return (
     <div className="admin-dashboard-shell d-flex min-vh-100 w-100">
-      {/* ── Menú lateral ── */}
-      <aside className={`gl-admin-sidebar ${sidebarAbierto ? 'is-open' : 'is-closed'}`}>
-        <div className="gl-admin-sidebar-inner d-flex flex-column h-100">
-          <div className="gl-admin-sidebar-header d-flex align-items-center gap-2 p-3">
-            <span className="gl-admin-logo">
-              <i className="bi bi-lightning-charge-fill"></i>
-            </span>
-            <span className="fs-5 fw-semibold text-white">GymLocator</span>
-          </div>
-
-          <nav className="flex-grow-1 p-2 d-flex flex-column gap-1">
-            {menuItems.map((item) => (
-              <NavLink key={item.ruta} to={item.ruta} end={item.end} className="gl-admin-link">
-                <i className={`bi ${item.icono}`}></i>
-                <span>{item.texto}</span>
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="gl-admin-sidebar-footer p-3">
-            <div className="d-flex align-items-center gap-3 mb-3">
-              <span className="gl-admin-avatar">
-                <i className="bi bi-person-fill"></i>
-              </span>
-              <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                <p className="small text-white text-truncate mb-0">
-                  {usuario ? `${usuario.nombre} ${usuario.apellido}`.trim() : 'Administrador'}
-                </p>
-                <p className="text-truncate mb-0 gl-admin-muted" style={{ fontSize: '0.75rem' }}>
-                  {usuario?.email}
-                </p>
-              </div>
-            </div>
-            <div className="d-grid gap-2">
-              <button type="button" className="btn btn-sm gl-admin-btn" onClick={() => navigate('/')}>
-                <i className="bi bi-house-door me-2"></i>Vista de cliente
-              </button>
-              <button type="button" className="btn btn-sm gl-admin-btn" onClick={cerrarSesion}>
-                <i className="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
-              </button>
-            </div>
-          </div>
-        </div>
-      </aside>
+      <AdminSidebar
+        abierto={sidebarAbierto}
+        menuItems={menuItems}
+        onToggle={() => setSidebarAbierto((abierto) => !abierto)}
+        basePath={basePath}
+      />
 
       {/* ── Contenido ── */}
       <div className="flex-grow-1 d-flex flex-column gl-min-w-0">
@@ -277,7 +189,7 @@ export default function AdminDashboard({
         <Routes>
           <Route
             index
-            element={<DashboardView nombre={usuario?.nombre} sedes={sedes} clases={clases} basePath={basePath} />}
+            element={<DashboardHome sedes={sedes} clases={clases} basePath={basePath} />}
           />
           <Route
             path="sedes"
@@ -289,6 +201,7 @@ export default function AdminDashboard({
                 onSelectSede={(sede) => navigate(`${basePath}/sedes/${sede.id_sede}`)}
                 onCrearSede={onCrearSede}
                 onActualizarSede={onActualizarSede}
+                onEliminarSede={onEliminarSede}
               />
             }
           />
@@ -302,6 +215,7 @@ export default function AdminDashboard({
                 onGuardar={onGuardarSede}
                 onAsignarClase={onAsignarClase}
                 onQuitarClase={onQuitarClase}
+                onEliminar={onEliminarSede}
               />
             }
           />
@@ -341,6 +255,22 @@ export default function AdminDashboard({
                 especialidades={especialidades}
                 usuarioActual={usuario}
                 onCrearCuenta={onCrearCuenta}
+              />
+            }
+          />
+          <Route
+            path="registrar-entrenador"
+            element={
+              <RegistrarUsuarioView
+                soloEntrenador
+                cuentasCreadas={usuarios.filter((usuario) => usuario.rol === 'ENTRENADOR')}
+                especialidades={especialidades}
+                usuarioActual={usuario}
+                onCrearCuenta={(cuenta) => {
+                  const resultado = gym.registrarCuentaAdmin({ ...cuenta, rol: 'ENTRENADOR' })
+                  if (!resultado.ok) throw new Error(resultado.mensaje)
+                  return resultado.usuario
+                }}
               />
             }
           />

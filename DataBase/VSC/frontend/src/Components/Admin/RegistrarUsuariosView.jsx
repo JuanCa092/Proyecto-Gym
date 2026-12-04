@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 const ROL_ETIQUETA = {
   ENTRENADOR: 'Entrenador',
   ADMIN: 'Administrador',
+  ENCARGADO_TI: 'Encargado TIC',
 }
 
 const ROL_DESCRIPCION = {
   ENTRENADOR: 'Gestión de clases y rutinas',
   ADMIN: 'Acceso total al panel',
+  ENCARGADO_TI: 'Gestión TIC de sedes y usuarios',
 }
 
 const TIPO_DOC_ETIQUETA = { CC: 'CC', PAS: 'Pasaporte' }
@@ -24,9 +26,14 @@ export default function RegistrarUsuarioView({
   especialidades = EMPTY_LIST,
   usuarioActual = null,
   onCrearCuenta = null,
+  soloEntrenador = false,
+  soloTIC = false,
 }) {
   const [cuentasActuales, setCuentasActuales] = useState(cuentasCreadas)
-  const [form, setForm] = useState(formVacio())
+  const [form, setForm] = useState(() => ({
+    ...formVacio(),
+    rol: soloEntrenador ? 'ENTRENADOR' : soloTIC ? 'ENCARGADO_TI' : '',
+  }))
   const [errores, setErrores] = useState({})
   const [errorOperacion, setErrorOperacion] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -91,7 +98,10 @@ export default function RegistrarUsuarioView({
     setErrorOperacion('')
     try {
       await onCrearCuenta(cuenta)
-      setForm(formVacio())
+      setForm({
+        ...formVacio(),
+        rol: soloEntrenador ? 'ENTRENADOR' : soloTIC ? 'ENCARGADO_TI' : '',
+      })
       setErrores({})
       setMostrarConfirmar(false)
       setPestana('historial')
@@ -103,7 +113,10 @@ export default function RegistrarUsuarioView({
   }
 
   const limpiar = () => {
-    setForm(formVacio())
+    setForm({
+      ...formVacio(),
+      rol: soloEntrenador ? 'ENTRENADOR' : soloTIC ? 'ENCARGADO_TI' : '',
+    })
     setErrores({})
     setErrorOperacion('')
   }
@@ -124,7 +137,9 @@ export default function RegistrarUsuarioView({
       <div className="container py-4" style={{ maxWidth: '56rem' }}>
         {/* Encabezado */}
         <div className="mb-4">
-          <h2 className="fs-2 mb-1">Registrar usuario</h2>
+          <h2 className="fs-2 mb-1">
+            {soloEntrenador ? 'Registrar Entrenador' : soloTIC ? 'Registrar Encargado TIC' : 'Registrar usuario'}
+          </h2>
           <p className="text-body-secondary mb-0">Crea cuentas de entrenadores y administradores</p>
         </div>
 
@@ -194,7 +209,7 @@ export default function RegistrarUsuarioView({
                   <i className="bi bi-shield"></i> Tipo de cuenta *
                 </label>
                 <div className="row g-3">
-                  {['ENTRENADOR', 'ADMIN'].map((rol) => {
+                  {(soloEntrenador ? ['ENTRENADOR'] : soloTIC ? ['ENCARGADO_TI'] : ['ENTRENADOR', 'ADMIN']).map((rol) => {
                     const seleccionado = form.rol === rol
                     return (
                       <div className="col-6" key={rol}>

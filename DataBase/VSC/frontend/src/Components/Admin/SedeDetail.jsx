@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ESPECIALIDAD_COLORES, COLOR_POR_DEFECTO } from './adminOptions'
+import SafeImage from '../../components/common/SafeImage'
 
 /* Fila pequeña de datos de una clase (icono + texto) */
 function MetaClase({ icono, children }) {
@@ -19,6 +20,7 @@ function SedeDetailAdmin({
   onGuardar = null,
   onAsignarClase = null,
   onQuitarClase = null,
+  onEliminar = null,
 }) {
   const [editandoNombre, setEditandoNombre] = useState(false)
   const [editandoDesc, setEditandoDesc] = useState(false)
@@ -143,10 +145,22 @@ function SedeDetailAdmin({
           Volver a Sedes
         </button>
 
+        {onEliminar && (
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-danger float-end"
+            onClick={() => {
+              if (window.confirm(`¿Eliminar la sede "${sede.nombre}"?`)) onEliminar(sede.id_sede)
+            }}
+          >
+            <i className="bi bi-trash me-2"></i>Eliminar sede
+          </button>
+        )}
+
         {/* Imagen principal */}
         <div className="position-relative rounded-4 overflow-hidden mb-4 shadow">
           {sede.imagen_url ? (
-            <img src={sede.imagen_url} alt={sede.nombre} className="w-100 object-fit-cover d-block" style={{ height: 256 }} />
+            <SafeImage src={sede.imagen_url} alt={sede.nombre} className="w-100 object-fit-cover d-block" style={{ height: 256 }} />
           ) : (
             <div style={{ height: 256, background: '#1e293b' }}></div>
           )}
@@ -408,7 +422,7 @@ function SedeDetailReadOnly({ sede, onVolver }) {
 
         <div className="position-relative rounded-4 overflow-hidden mb-4 shadow">
           {sede.imagen_url ? (
-            <img src={sede.imagen_url} alt={sede.nombre} className="w-100 object-fit-cover d-block" style={{ height: 288 }} />
+            <SafeImage src={sede.imagen_url} alt={sede.nombre} className="w-100 object-fit-cover d-block" style={{ height: 288 }} />
           ) : (
             <div style={{ height: 288, background: '#1e293b' }}></div>
           )}
@@ -467,6 +481,7 @@ export default function SedeDetail({ adminMode = false, sede = null, ...props })
         onGuardar={props.onGuardar}
         onAsignarClase={props.onAsignarClase}
         onQuitarClase={props.onQuitarClase}
+        onEliminar={props.onEliminar}
       />
     )
   }

@@ -1,67 +1,139 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-
-import { iniciarSesion } from "../api/authService";
+import { createContext, useCallback, useContext, useState, useEffect } from 'react';
+import axiosClient from '../api/axiosClient';
+import { useGymData } from './GymDataContext';
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children, demoUser = null }) {
-    
-    const [usuario, setUsuario] = useState(demoUser);
+export const AuthProvider = ({ children }) => {
+  const gym = useGymData();
+  const [usuario, setUsuario] = useState(() => {
+    const guardado = localStorage.getItem('gymlocator_usuario');
+    return guardado ? JSON.parse(guardado) : null;
+  });
 
-    const [cargando, setCargando] = useState(!demoUser);
+  const [token, setToken] = useState(() => localStorage.getItem('gymlocator_token'));
+  const [cargandoSesion, setCargandoSesion] = useState(true);
 
-    
-    useEffect(() => {
-        if (demoUser) return;
+  const cerrarSesion = useCallback(() => {
+    localStorage.removeItem('gymlocator_token');
+    localStorage.removeItem('gymlocator_usuario');
+    setToken(null);
+    setUsuario(null);
+  }, []);
 
-        const usuarioGuardado = localStorage.getItem('usuario');
-        const tokenGuardado = localStorage.getItem('token');
-    
-    
-        if (usuarioGuardado && tokenGuardado) {
-            setUsuario(JSON.parse(usuarioGuardado));
+  const actualizarPerfilActivo = useCallback((cambios) => {
+    if (!usuario) return;
+    const usuarioActualizado = { ...usuario, ...cambios };
+    setUsuario(usuarioActualizado);
+    localStorage.setItem('gymlocator_usuario', JSON.stringify(usuarioActualizado));
+  }, [usuario]);
+
+  useEffect(() => {
+    const validarSesion = async () => {
+      if (!token) {
+        setCargandoSesion(false);
+        return;
+      }
+      try {
+        if (token.startsWith('mock-token-')) {
+          const mockUsuario = gym.usuarios.find((item) => item.email === usuario?.email);
+          if (mockUsuario) {
+            setUsuario(mockUsuario);
+            localStorage.setItem('gymlocator_usuario', JSON.stringify(mockUsuario));
+          } else {
+            cerrarSesion();
+          }
+          return;
         }
-
-        setCargando(false);
-    }, [demoUser]);
-
-    async function login(email, password) {
-        
-        const { token, usuario: UsuarioRecibido } = await iniciarSesion(email, password);
-        
-        localStorage.setItem('token', token);
-        localStorage.setItem('usuario', JSON.stringify (UsuarioRecibido))
-
-        setUsuario(UsuarioRecibido)
-    }
-
-    function logout() {
-        if (!demoUser) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('usuario');
+        const { data } = await axiosClient.get('/auth/perfil');
+        if (data.ok) {
+          setUsuario(data.usuario);
+          localStorage.setItem('gymlocator_usuario', JSON.stringify(data.usuario));
         }
-        setUsuario(demoUser);
+      } catch {
+        // Si el servidor reinició o el token expiró, limpiamos sesión
+        cerrarSesion();
+      } finally {
+        setCargandoSesion(false);
+      }
+    };
+
+    validarSesion();
+  }, [cerrarSesion, token]);
+
+  const iniciarSesion = async (email, password) => {
+    const emailNormalizado = email.trim().toLowerCase();
+    const usuarioMock = gym.usuarios.find((item) => item.email?.toLowerCase() === emailNormalizado);
+    if (usuarioMock?.password && usuarioMock.password === password) {
+      if (usuarioMock.estado === 0) {
+        throw { response: { data: { codigo: 'CUENTA_INACTIVA', mensaje: 'Tu cuenta se encuentra desactivada.' } } };
+      }
+      if (usuarioMock.bloqueado === 1) {
+        throw { response: { data: { codigo: 'CUENTA_BLOQUEADA', mensaje: 'Tu cuenta se encuentra bloqueada.' } } };
+      }
+      const data = {
+        ok: true,
+        token: `mock-token-${usuarioMock.id_usuario}`,
+        redirectTo: usuarioMock.rol === 'ADMIN' || usuarioMock.rol === 'ENCARGADO_TI'
+          ? usuarioMock.rol === 'ENCARGADO_TI' ? '/tic' : '/admin'
+          : usuarioMock.rol === 'ENTRENADOR'
+            ? '/entrenador'
+            : '/',
+        usuario: usuarioMock,
+      };
+      localStorage.setItem('gymlocator_token', data.token);
+      localStorage.setItem('gymlocator_usuario', JSON.stringify(data.usuario));
+      setToken(data.token);
+      setUsuario(data.usuario);
+      return data;
+    }
+    const { data } = await axiosClient.post('/auth/login', { email, password });
+
+    if (data.ok) {
+      localStorage.setItem('gymlocator_token', data.token);
+      localStorage.setItem('gymlocator_usuario', JSON.stringify(data.usuario));
+      setToken(data.token);
+      setUsuario(data.usuario);
     }
 
-const value = useMemo(() => ({
-    usuario,
-    cargando,
-    estaAutenticado: !!usuario,
-    login,
-    logout,}),
-    [usuario, cargando, login, logout]
-);
+    return data; // Contiene { ok, mensaje, token, redirectTo, usuario }
+  };
 
-        return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-    //lee el valor actual del contexto (usuario, cargando, login, logout)
-    const contexto = useContext(AuthContext);
-    //si alguien usa useAuth fuera de <AuthProvider> contexto seria null:
-    ///avisamos con un error claro en vez de fallar mas adelante en forma confusa
-    if (!contexto) {
-        throw new Error('useAuth debe usarse dentro de <AuthProvider>');
+  const obtenerRutaInicioPorRol = (rol = usuario?.rol) => {
+    switch (rol) {
+      case 'ADMIN':
+        return '/admin';
+      case 'ENCARGADO_TI':
+        return '/tic';
+      case 'ENTRENADOR':
+        return '/entrenador';
+      default:
+        return '/';
     }
-    return contexto;
-}
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        usuario,
+        token,
+        isAuthenticated: Boolean(token && usuario),
+        cargandoSesion,
+        iniciarSesion,
+        cerrarSesion,
+        actualizarPerfilActivo,
+        obtenerRutaInicioPorRol,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth debe utilizarse dentro de un AuthProvider');
+  }
+  return context;
+};

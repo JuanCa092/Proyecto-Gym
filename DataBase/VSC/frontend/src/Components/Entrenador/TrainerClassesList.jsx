@@ -9,8 +9,8 @@ import {
 
 export function TrainerClassesList({ classes = [], onSelectClass }) {
   return (
-    <div className="flex-1 overflow-auto bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-8">
+    <main className="gym-dashboard-main flex-grow-1 overflow-auto">
+      <div className="container py-4">
         <div className="mb-8">
           <h2 className="text-3xl text-foreground mb-1">Mis Clases</h2>
           <p className="text-muted-foreground">
@@ -29,12 +29,12 @@ export function TrainerClassesList({ classes = [], onSelectClass }) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="row g-4">
             {classes.map((cls) => (
+              <div className="col-12 col-md-6" key={cls.id}>
               <button
-                key={cls.id}
                 onClick={() => onSelectClass(cls.id)}
-                className="w-full flex flex-col items-stretch text-left bg-card border border-border rounded-2xl p-5 hover:border-primary/40 hover:-translate-y-0.5 transition-all group"
+                className="gym-dashboard-card card w-100 h-100 d-flex flex-column text-start p-4"
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <span className="text-xs bg-primary/10 text-primary border border-primary/20 px-2.5 py-0.5 rounded-full">
@@ -75,10 +75,11 @@ export function TrainerClassesList({ classes = [], onSelectClass }) {
                   )}
                 </div>
               </button>
+              </div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

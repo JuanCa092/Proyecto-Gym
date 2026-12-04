@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ESPECIALIDAD_COLORES, COLOR_POR_DEFECTO } from './adminOptions'
 
-const IMAGEN_POR_DEFECTO =
-  'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800'
+import SafeImage from '../../components/common/SafeImage'
+
+const IMAGEN_POR_DEFECTO = '/images/sede-default.jpg'
 const EMPTY_LIST = []
 
 const formVacio = () => ({
@@ -17,6 +18,7 @@ export default function SedesView({
   onSelectSede = null,
   onCrearSede = null,
   onActualizarSede = null,
+  onEliminarSede = null,
 }) {
   const [sedesActuales, setSedesActuales] = useState(sedes)
   const [mostrarForm, setMostrarForm] = useState(false)
@@ -329,7 +331,7 @@ export default function SedesView({
                     disabled={!onSelectSede}
                   >
                     <div className="gl-sede-img gl-sede-img-lg">
-                      {sede.imagen_url && <img src={sede.imagen_url} alt={sede.nombre} />}
+                      {sede.imagen_url && <SafeImage src={sede.imagen_url} alt={sede.nombre} />}
                       <div className="gl-sede-img-overlay"></div>
                       <span
                         className="badge rounded-pill fw-medium position-absolute top-0 start-0 m-3"
@@ -376,6 +378,20 @@ export default function SedesView({
                         >
                           <i className="bi bi-pencil"></i>
                         </button>
+                        {onEliminarSede && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger"
+                            title="Eliminar sede"
+                            onClick={() => {
+                              if (window.confirm(`¿Eliminar la sede "${sede.nombre}"?`)) {
+                                onEliminarSede(sede.id_sede)
+                              }
+                            }}
+                          >
+                            <i className="bi bi-trash"></i>
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-sm btn-outline-secondary"

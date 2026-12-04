@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-export { default } from '../NotFoundPage.jsx';
-=======
 import { Link } from 'react-router-dom';
 
 function NotFoundPage() {
@@ -13,4 +10,3 @@ function NotFoundPage() {
     );
 }
 export default NotFoundPage;
->>>>>>> d7f2ee8f24ba76ddd21d8ef70865236ef6060af3

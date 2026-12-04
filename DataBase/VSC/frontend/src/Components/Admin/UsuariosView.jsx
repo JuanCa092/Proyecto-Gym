@@ -16,12 +16,13 @@ const ROLE_ICONS = {
 }
 
 export default function UsuariosView({ usuarios = EMPTY_USERS, onSelectUsuario = null }) {
-  const [usuariosActuales, setUsuariosActuales] = useState(usuarios)
+  const listaSegura = Array.isArray(usuarios) ? usuarios : EMPTY_USERS
+  const [usuariosActuales, setUsuariosActuales] = useState(listaSegura)
   const [filtroRol, setFiltroRol] = useState('TODOS')
 
   useEffect(() => {
-    setUsuariosActuales(usuarios)
-  }, [usuarios])
+    setUsuariosActuales(listaSegura)
+  }, [listaSegura])
 
   const conteos = ROLES.reduce(
     (resultado, rol) => ({
@@ -124,7 +125,9 @@ export default function UsuariosView({ usuarios = EMPTY_USERS, onSelectUsuario =
                       </span>
                       <span className="text-end d-none d-md-block">
                         <span className="small text-body-secondary">Estado</span>
-                        <span className="small text-capitalize">{usuario.estado ?? '—'}</span>
+                        <span className="small text-capitalize">
+                          {usuario.estado === 1 || usuario.estado === 'activo' ? 'Activo' : 'Inactivo'}
+                        </span>
                       </span>
                     </button>
                   </li>

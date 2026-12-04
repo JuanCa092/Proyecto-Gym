@@ -13,11 +13,11 @@ export function TrainerOverview({
   );
 
   return (
-    <div className="flex-1 overflow-auto bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-8">
+    <main className="gym-dashboard-main flex-grow-1 overflow-auto">
+      <div className="container py-4">
         <div className="mb-8">
-          <h2 className="text-3xl text-foreground mb-1">
-            Bienvenido, {trainerName}
+          <h2 className="fs-2 mb-1">
+            Hola, {trainerName}
           </h2>
           <p className="text-muted-foreground">
             Entrenador · {trainerSpecialty}
@@ -25,21 +25,18 @@ export function TrainerOverview({
         </div>
 
         {/* Estadísticas */}
-        <div className="grid grid-cols-3 gap-4 mb-10">
+        <div className="row g-3 mb-4">
           {[
             { label: "Clases", value: classes.length, sub: "Asignadas" },
             { label: "Clientes", value: totalClients, sub: "En total" },
             { label: "Rutinas", value: routinesCount, sub: "Creadas" },
           ].map(({ label, value, sub }) => (
-            <div
-              key={label}
-              className="bg-card border border-border rounded-xl p-4 text-center"
-            >
-              <p className="text-3xl text-foreground font-semibold">{value}</p>
-              <p className="text-foreground text-sm font-medium mt-1">
-                {label}
-              </p>
-              <p className="text-muted-foreground text-xs">{sub}</p>
+            <div className="col-12 col-md-4" key={label}>
+              <div className="gym-summary-card gym-dashboard-card card p-4 text-center h-100">
+                <p className="fs-2 fw-semibold mb-1">{value}</p>
+                <p className="fw-medium mb-1">{label}</p>
+                <p className="text-secondary small mb-0">{sub}</p>
+              </div>
             </div>
           ))}
         </div>
@@ -56,13 +53,13 @@ export function TrainerOverview({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="row g-4">
             {classes.map((cls) => (
-              <button
-                key={cls.id}
-                onClick={() => onSelectClass(cls.id)}
-                className="w-full flex flex-col items-stretch text-left bg-card border border-border rounded-2xl p-5 hover:border-primary/40 hover:-translate-y-0.5 transition-all group"
-              >
+              <div className="col-12 col-md-6" key={cls.id}>
+                <button
+                  onClick={() => onSelectClass(cls.id)}
+                  className="gym-dashboard-card card w-100 h-100 d-flex flex-column text-start p-4"
+                >
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <h3 className="text-lg text-foreground font-semibold">{cls.name}</h3>
                   <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -93,11 +90,12 @@ export function TrainerOverview({
                     </span>
                   )}
                 </div>
-              </button>
+                </button>
+              </div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

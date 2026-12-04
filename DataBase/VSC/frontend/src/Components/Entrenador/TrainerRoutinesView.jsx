@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dumbbell, BarChart2, Plus, Clock, Pencil } from "lucide-react";
+import { Dumbbell, BarChart2, Plus, Clock, Pencil, Trash2 } from "lucide-react";
 import { RoutineForm } from "./RoutineForm";
 import { LEVEL_COLOR } from "./trainerConstants";
 
@@ -9,9 +9,11 @@ export function TrainerRoutinesView({
   difficulties,
   durations,
   onSaveRoutine,
+  onDeleteRoutine,
 }) {
   const [showCreateForm, setShowCreate] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState(null);
+  const [detalleRutina, setDetalleRutina] = useState(null);
 
   const handleOpenCreate = () => {
     setEditingRoutine(null);
@@ -100,6 +102,26 @@ export function TrainerRoutinesView({
                 <p className="text-muted-foreground text-xs leading-relaxed line-clamp-2 mb-4">
                   {r.description}
                 </p>
+                {r.ejercicios?.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-warning mb-3"
+                    onClick={() => setDetalleRutina(detalleRutina?.id_rutina === r.id_rutina ? null : r)}
+                  >
+                    {detalleRutina?.id_rutina === r.id_rutina ? 'Ocultar detalle' : 'Ver ejercicios'}
+                  </button>
+                )}
+                {detalleRutina?.id_rutina === r.id_rutina && (
+                  <div className="gym-location-card card p-3 mb-3">
+                    {(detalleRutina.ejercicios || []).map((ejercicio, index) => (
+                      <p className="small mb-1" key={`${ejercicio.nombre}-${index}`}>
+                        <strong>{ejercicio.nombre}</strong>
+                        {ejercicio.series ? ` · ${ejercicio.series} series` : ''}
+                        {ejercicio.repeticiones ? ` · ${ejercicio.repeticiones}` : ''}
+                      </p>
+                    ))}
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
@@ -118,6 +140,15 @@ export function TrainerRoutinesView({
                   >
                     <Pencil className="w-3 h-3" /> Editar
                   </button>
+                  {onDeleteRoutine && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteRoutine(r.id_rutina || r.id)}
+                      className="btn btn-sm btn-outline-danger ms-2"
+                    >
+                      <Trash2 size={14} /> Eliminar
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
