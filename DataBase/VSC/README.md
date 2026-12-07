@@ -1,6 +1,15 @@
 # PROYECTO EN REACT SISTEMA DE INVENTARIO
 Elaborado con React + BOotstrap y MySQL
 
+## Iniciar el proyecto
+
+Abre dos terminales desde esta carpeta (`DataBase/VSC`):
+
+1. Backend: `cd backend`, ejecuta `npm install` la primera vez y luego `npm run dev`.
+2. Frontend: `cd frontend`, ejecuta `npm install` la primera vez y luego `npm run dev`.
+
+El backend usa por defecto MySQL en `localhost:3306`, usuario `root`, contraseña vacía y base de datos `gimnasio_db`. Puedes configurar `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME` en `backend/.env`. Importa el esquema `backend/database/gimnasio_db.sql` y asegúrate de que MySQL esté iniciado para usar las rutas de autenticación.
+
 EL sistema de inventario contara con inicio de sesion con base de datos en MySQL con contraseña encriptada y JWT
 
 El dashboar contara con gestion CRUD de **Usuarios, categorias, subcategorias, productos** usando datos simulados en JavaScript
