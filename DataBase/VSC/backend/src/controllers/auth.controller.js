@@ -61,7 +61,7 @@ const login = async (req, res) => {
       });
     }
 
-    const passwordValida = await bcrypt.compare(password, usuario.password);
+    const passwordValida = await bcrypt.compare(password, usuario.password_hash);
 
     if (!passwordValida) {
       const nuevosIntentos = usuario.intentos_fallidos + 1;
@@ -154,9 +154,11 @@ const register = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const rol = 'CLIENTE';
 
+    const passwordSalt = passwordHash.slice(0, 29);
     const [result] = await pool.query(
-      `INSERT INTO usuarios (nombre, apellido, tipo_doc, num_doc, email, telefono, password, rol)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO usuarios
+        (nombre, apellido, tipo_doc, num_doc, email, telefono, password_salt, password_hash, rol)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         nombre.trim(),
         apellido.trim(),
@@ -164,6 +166,7 @@ const register = async (req, res) => {
         String(num_doc).trim(),
         email.trim().toLowerCase(),
         telefono.trim(),
+        passwordSalt,
         passwordHash,
         rol,
       ]

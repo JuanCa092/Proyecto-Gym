@@ -2,10 +2,39 @@ SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";
 SET NAMES utf8mb4;
 
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TRIGGER IF EXISTS `trg_usuarios_hash_insert`;
+DROP TRIGGER IF EXISTS `trg_usuarios_hash_update`;
+DROP TRIGGER IF EXISTS `trg_empleados_hash_insert`;
+DROP TRIGGER IF EXISTS `trg_empleados_hash_update`;
+DROP TRIGGER IF EXISTS `trg_validar_horario_entrenador_insert`;
+DROP TRIGGER IF EXISTS `trg_validar_horario_entrenador_update`;
+DROP TRIGGER IF EXISTS `trg_validar_reserva_insert`;
+
+DROP TABLE IF EXISTS
+  `reservas_clases`,
+  `membresias_usuario`,
+  `usuario_rutinas`,
+  `rutina_ejercicios`,
+  `horarios_clase`,
+  `sedes`,
+  `clases`,
+  `rutinas`,
+  `ejercicios`,
+  `membresias`,
+  `tipo_categorias`,
+  `categorias_rutina`,
+  `localidades`,
+  `empleados`,
+  `usuarios`;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
 START TRANSACTION;
 
 -- --------------------------------------------------------
--- 1. USUARIOS (CLIENTES) Y EMPLEADOS (INDEPENDIENTES)
+-- 1. USUARIOS Y EMPLEADOS (INDEPENDIENTES + SALT Y HASH)
 -- --------------------------------------------------------
 
 CREATE TABLE `usuarios` (
@@ -16,7 +45,9 @@ CREATE TABLE `usuarios` (
   `num_doc` varchar(20) NOT NULL,
   `email` varchar(100) NOT NULL,
   `telefono` varchar(15) NOT NULL,
-  `password` varchar(255) NOT NULL,
+  `password_salt` varchar(64) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `rol` enum('CLIENTE','ENTRENADOR','ENCARGADO_TI','ADMIN') NOT NULL DEFAULT 'CLIENTE',
   `estado` tinyint(1) NOT NULL DEFAULT 1,
   `intentos_fallidos` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `bloqueado` tinyint(1) NOT NULL DEFAULT 0,
@@ -35,7 +66,8 @@ CREATE TABLE `empleados` (
   `num_doc` varchar(20) NOT NULL,
   `email` varchar(100) NOT NULL,
   `telefono` varchar(15) NOT NULL,
-  `password` varchar(255) NOT NULL,
+  `password_salt` varchar(64) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
   `rol` enum('ENTRENADOR','ENCARGADO_TI','ADMIN') NOT NULL DEFAULT 'ENTRENADOR',
   `cargo` varchar(50) NOT NULL,
   `especializacion` varchar(80) DEFAULT NULL,
@@ -49,9 +81,6 @@ CREATE TABLE `empleados` (
   UNIQUE KEY `uq_empleado_email` (`email`),
   UNIQUE KEY `uq_empleado_doc` (`tipo_doc`,`num_doc`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-INSERT INTO `empleados` (`id_empleado`, `nombre`, `apellido`, `tipo_doc`, `num_doc`, `email`, `telefono`, `password`, `rol`, `cargo`, `especializacion`, `fecha_contratacion`, `estado`, `intentos_fallidos`, `bloqueado`, `ultimo_acceso`, `created_at`) VALUES
-(1, 'Admin', 'GymLocator', 'CC', '1000000001', 'admin@gymlocator.com', '3000000001', '$2b$10$cvPvZGtDGqRp0cus5q0an.f8IQuONUIEFJ2ndVcH5Lmc0zO5kzKda', 'ADMIN', 'Administrador General', 'Todas las especialidades', '2026-12-04', 1, 0, 0, '2026-12-04 16:02:13', '2026-12-04 20:31:02');
 
 -- --------------------------------------------------------
 -- 2. SEDES
@@ -117,11 +146,12 @@ CREATE TABLE `horarios_clase` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
--- 4. MEMBRESÍAS Y RESERVAS (TABLAS PUENTE SOLO CON IDs)
+-- 4. MEMBRESÍAS (CON ID_USUARIO) Y RESERVAS (TABLA PUENTE PURA)
 -- --------------------------------------------------------
 
 CREATE TABLE `membresias` (
   `id_membresia` smallint(5) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_usuario` int(10) UNSIGNED NOT NULL,
   `nombre` varchar(30) NOT NULL,
   `limite_reservas` smallint(5) UNSIGNED NOT NULL,
   `descuento` decimal(5,2) NOT NULL DEFAULT 0.00,
@@ -131,32 +161,22 @@ CREATE TABLE `membresias` (
   `fecha_fin` date NOT NULL,
   `estado` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id_membresia`),
-  UNIQUE KEY `uq_nom_membresia` (`nombre`),
-  CONSTRAINT `chk_membresia_fechas` CHECK (`fecha_fin` >= `fecha_inicio`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE `membresias_usuario` (
-  `id_membresia_usuario` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `id_usuario` int(10) UNSIGNED NOT NULL,
-  `id_membresia` smallint(5) UNSIGNED NOT NULL,
-  PRIMARY KEY (`id_membresia_usuario`),
-  KEY `fk_mu_usuario` (`id_usuario`),
-  KEY `fk_mu_membresia` (`id_membresia`),
-  CONSTRAINT `fk_mu_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_mu_membresia` FOREIGN KEY (`id_membresia`) REFERENCES `membresias` (`id_membresia`) ON DELETE CASCADE ON UPDATE CASCADE
+  KEY `fk_membresia_usuario` (`id_usuario`),
+  CONSTRAINT `chk_membresia_fechas` CHECK (`fecha_fin` >= `fecha_inicio`),
+  CONSTRAINT `fk_membresia_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `reservas_clases` (
-  `id_membresia_usuario` int(10) UNSIGNED NOT NULL,
+  `id_membresia` smallint(5) UNSIGNED NOT NULL,
   `id_horario` int(10) UNSIGNED NOT NULL,
-  PRIMARY KEY (`id_membresia_usuario`,`id_horario`),
+  PRIMARY KEY (`id_membresia`,`id_horario`),
   KEY `fk_rc_horario` (`id_horario`),
-  CONSTRAINT `fk_rc_membresia_usuario` FOREIGN KEY (`id_membresia_usuario`) REFERENCES `membresias_usuario` (`id_membresia_usuario`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_rc_membresia` FOREIGN KEY (`id_membresia`) REFERENCES `membresias` (`id_membresia`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_rc_horario` FOREIGN KEY (`id_horario`) REFERENCES `horarios_clase` (`id_horario`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
--- 5. RUTINAS Y EJERCICIOS (TABLA PUENTE SOLO CON IDs)
+-- 5. RUTINAS Y EJERCICIOS (TABLAS PUENTE PURAS)
 -- --------------------------------------------------------
 
 CREATE TABLE `categorias_rutina` (
@@ -212,11 +232,62 @@ CREATE TABLE `usuario_rutinas` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
--- 6. DISPARADORES (TRIGGERS)
+-- 6. DISPARADORES (TRIGGERS) DE SEGURIDAD Y VALIDACIÓN
 -- --------------------------------------------------------
 
 DELIMITER $$
 
+-- Generación automática de SALT y HASH (SHA-256) en usuarios
+CREATE TRIGGER `trg_usuarios_hash_insert` BEFORE INSERT ON `usuarios` FOR EACH ROW BEGIN
+  IF NEW.password_hash LIKE '$2a$%' OR NEW.password_hash LIKE '$2b$%' OR NEW.password_hash LIKE '$2y$%' THEN
+    IF NEW.password_salt IS NULL OR NEW.password_salt = '' THEN
+      SET NEW.password_salt = SUBSTRING(NEW.password_hash, 1, 29);
+    END IF;
+  ELSE
+    IF NEW.password_salt IS NULL OR NEW.password_salt = '' THEN
+      SET NEW.password_salt = SUBSTRING(SHA2(CONCAT(UUID(), RAND(), CONNECTION_ID(), NOW(6)), 256), 1, 32);
+    END IF;
+    SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, NEW.password_hash), 256);
+  END IF;
+END$$
+
+CREATE TRIGGER `trg_usuarios_hash_update` BEFORE UPDATE ON `usuarios` FOR EACH ROW BEGIN
+  IF NEW.password_hash <> OLD.password_hash THEN
+    IF NEW.password_hash LIKE '$2a$%' OR NEW.password_hash LIKE '$2b$%' OR NEW.password_hash LIKE '$2y$%' THEN
+      SET NEW.password_salt = SUBSTRING(NEW.password_hash, 1, 29);
+    ELSE
+      SET NEW.password_salt = SUBSTRING(SHA2(CONCAT(UUID(), RAND(), CONNECTION_ID(), NOW(6)), 256), 1, 32);
+      SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, NEW.password_hash), 256);
+    END IF;
+  END IF;
+END$$
+
+-- Generación automática de SALT y HASH (SHA-256) en empleados
+CREATE TRIGGER `trg_empleados_hash_insert` BEFORE INSERT ON `empleados` FOR EACH ROW BEGIN
+  IF NEW.password_hash LIKE '$2a$%' OR NEW.password_hash LIKE '$2b$%' OR NEW.password_hash LIKE '$2y$%' THEN
+    IF NEW.password_salt IS NULL OR NEW.password_salt = '' THEN
+      SET NEW.password_salt = SUBSTRING(NEW.password_hash, 1, 29);
+    END IF;
+  ELSE
+    IF NEW.password_salt IS NULL OR NEW.password_salt = '' THEN
+      SET NEW.password_salt = SUBSTRING(SHA2(CONCAT(UUID(), RAND(), CONNECTION_ID(), NOW(6)), 256), 1, 32);
+    END IF;
+    SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, NEW.password_hash), 256);
+  END IF;
+END$$
+
+CREATE TRIGGER `trg_empleados_hash_update` BEFORE UPDATE ON `empleados` FOR EACH ROW BEGIN
+  IF NEW.password_hash <> OLD.password_hash THEN
+    IF NEW.password_hash LIKE '$2a$%' OR NEW.password_hash LIKE '$2b$%' OR NEW.password_hash LIKE '$2y$%' THEN
+      SET NEW.password_salt = SUBSTRING(NEW.password_hash, 1, 29);
+    ELSE
+      SET NEW.password_salt = SUBSTRING(SHA2(CONCAT(UUID(), RAND(), CONNECTION_ID(), NOW(6)), 256), 1, 32);
+      SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, NEW.password_hash), 256);
+    END IF;
+  END IF;
+END$$
+
+-- Validación de entrenador y cruce horario
 CREATE TRIGGER `trg_validar_horario_entrenador_insert` BEFORE INSERT ON `horarios_clase` FOR EACH ROW BEGIN
   IF NOT EXISTS (
     SELECT 1
@@ -268,11 +339,12 @@ CREATE TRIGGER `trg_validar_horario_entrenador_update` BEFORE UPDATE ON `horario
   END IF;
 END$$
 
+-- Validación de membresía vigente, límite de reservas y cupos disponibles
 CREATE TRIGGER `trg_validar_reserva_insert` BEFORE INSERT ON `reservas_clases` FOR EACH ROW BEGIN
   DECLARE v_cupo SMALLINT UNSIGNED;
   DECLARE v_ocupados INT;
   DECLARE v_limite SMALLINT UNSIGNED;
-  DECLARE v_reservas_usuario INT;
+  DECLARE v_reservas_membresia INT;
 
   IF NOT EXISTS (
     SELECT 1
@@ -285,9 +357,8 @@ CREATE TRIGGER `trg_validar_reserva_insert` BEFORE INSERT ON `reservas_clases` F
   END IF;
 
   SELECT m.limite_reservas INTO v_limite
-  FROM membresias_usuario mu
-  INNER JOIN membresias m ON mu.id_membresia = m.id_membresia
-  WHERE mu.id_membresia_usuario = NEW.id_membresia_usuario
+  FROM membresias m
+  WHERE m.id_membresia = NEW.id_membresia
     AND m.estado = 1
     AND CURDATE() BETWEEN m.fecha_inicio AND m.fecha_fin
   LIMIT 1;
@@ -297,11 +368,11 @@ CREATE TRIGGER `trg_validar_reserva_insert` BEFORE INSERT ON `reservas_clases` F
     SET MESSAGE_TEXT = 'Se requiere una membresía activa y vigente para reservar clases';
   END IF;
 
-  SELECT COUNT(*) INTO v_reservas_usuario
+  SELECT COUNT(*) INTO v_reservas_membresia
   FROM reservas_clases
-  WHERE id_membresia_usuario = NEW.id_membresia_usuario;
+  WHERE id_membresia = NEW.id_membresia;
 
-  IF v_reservas_usuario >= v_limite THEN
+  IF v_reservas_membresia >= v_limite THEN
     SIGNAL SQLSTATE '45000'
     SET MESSAGE_TEXT = 'Has alcanzado el límite de reservas permitido por tu membresía';
   END IF;
