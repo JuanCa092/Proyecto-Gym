@@ -11,8 +11,4 @@ function NotFoundPage() {
     </div>
   );
 }
-<<<<<<< HEAD
-
-=======
->>>>>>> 91e818deba04f2d5dc51508bbd700db716661172
 export default NotFoundPage;

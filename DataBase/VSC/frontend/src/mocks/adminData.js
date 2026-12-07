@@ -1,6 +1,4 @@
-import { SPECIALTIES } from '../data/adminData.js'
-
-export const ESPECIALIDADES = SPECIALTIES
+export const ESPECIALIDADES = ['Musculación', 'Yoga', 'Funcional', 'CrossFit']
 
 export const LOCALIDADES_BOGOTA = [
   'Chapinero',

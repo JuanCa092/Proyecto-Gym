@@ -13,8 +13,8 @@ async function seedAdmin() {
     await connection.query(
       `INSERT INTO usuarios 
         (nombre, apellido, tipo_doc, num_doc, email, telefono, password, rol, estado, intentos_fallidos, bloqueado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'ADMIN', 1, 0, 0)
-       ON DUPLICATE KEY UPDATE
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'ADMIN', 1, 0, 0)
+        ON DUPLICATE KEY UPDATE
         nombre = VALUES(nombre),
         apellido = VALUES(apellido),
         password = VALUES(password),

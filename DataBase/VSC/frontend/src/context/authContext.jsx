@@ -1,12 +1,6 @@
-<<<<<<< HEAD
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-
-import { iniciarSesion } from "../api/authService";
-=======
 import { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import axiosClient from '../api/axiosClient';
 import { useGymData } from './GymDataContext';
->>>>>>> 91e818deba04f2d5dc51508bbd700db716661172
 
 const AuthContext = createContext(null);
 

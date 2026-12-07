@@ -8,7 +8,7 @@ El dashboar contara con gestion CRUD de **Usuarios, categorias, subcategorias, p
 ## Stack Usado
 Frontend = react 19 + vite + Bootstrap 5 + react Router
 Backend (solo para login) = node.js + express + jwt
-Base de datos = MySQL (XAMPP) + inventario_react
+Base de datos = MySQL (XAMPP) + gimnasio_db
 Encriptacion de contraseña = bcrypt (bcryptjs)
 Gestiones = Usuario, categorias, subcategorias, productos / datos simulados en JS (useStage + localStorege)
 Automatixacion npm scripts + concurrently
@@ -54,43 +54,11 @@ React solo se encarga de la interfaz grafica para el resto utilizaremos:
 - 3 Entre a la carpeta frontend con `cd frontend` e instale npm `npm install`
 - 4 instale las librerias: `npm install bootstrap bootstrap-icons react-router-dom axios`
 - 5  empaquetador optimiza y junta todo el css en un solo archivo al hacer `npm run build`
-- 6 instalar las dependencias del backend y frontend al tiempo `npm run install:all`
---------------------------------------------------------------------------------------------
-- 7 ingresara la carpeta backend `npm init -y`
+- 6 Para preparar el backend, entra a `DataBase/VSC/backend` y ejecuta `npm install`.
+- 7 En phpMyAdmin, crea una base de datos llamada `gimnasio_db` e importa `backend/database/gimnasio_db.sql`.
+- 8 En `backend`, copia `.env.example` como `.env` y ajusta sus valores si tu configuración de MySQL es distinta. En PowerShell:
+  `Copy-Item .env.example .env`
+- 9 Inicia el backend desde `backend` con `npm run dev` (usa el puerto 4000 por defecto).
+- 10 En otra terminal, entra a `DataBase/VSC/frontend`, ejecuta `npm install` y luego `npm run dev`.
 
-- 8 instalar dependencias
-- 8.1 `npm install express mysql2 bcryptjs jsonwebtoken cors dotenv`
-- 8.2 crea .env dentro de backendpara las variables de entorno
-- 8.3 crea src/config/db.js conexion con DB
-- 8.4 crea src/middlewares/verificarToken.js valida el token JWT en rutas protegidas
-- 8.5 crea src/controllers/auth.controller.js es la logica de inicio de sesion
-- 8.6 crea src/routes/auth.routes.js
-- 8.7 crea src/server.js
-- 8.8 crea en Backend seed.js
-
-- 9 crear las siguientes carpetas en frontend
-- 9.1 src/api/axiosClient.js
-- 9.2 src/api/authService.js
-- 9.3 src/context/authContext.jsx
-- 9.3 src/page/LoginPage.jsx
-
-- 10 Construir el esqueleto de visual del panel de administracion ( sidebar + barra superior ) y proteger las rutas
-del dashboard para que solo se puedan ver si hay sesion activa
-- 10.2 archivos a crear
- * frontend/src/routes/ProtectedRoutes.jsx
- * frontend/src/layoust/DashboardLayout.jsx
- * frontend/src/components/common/Sidebar.jsx
- * frontend/src/components/common/Topbar.jsx
- * frontend/src/pages/DashboardHome.jsx
- * frontend/src/NotFoundPage.jsx
- * editar frontend/src/App.jsx
-
-
-- 11 Crear la pantalla de gestion de usuarios con CRUD y A/D se usan datos simulados en javaScript
-- 11.1 se crean estos archivos
- * frontend/src/data/mockUsuarios.jsx
- * frontend/src/hooks/useCrudSimulado.jsx
- * frontend/src/components/common/EstadoBadge.jsx
- * frontend/src/components/common/ComfirmModal.jsx
- * frontend/src/components/UsuarioFormModal.jsx
- * frontend/src/pages/usuarios/UsuarioPage.jsx
+El backend carga su conexión a MySQL desde `src/config/db.js`. Las variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME` se configuran en `backend/.env`.

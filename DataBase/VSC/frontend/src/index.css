@@ -1,11 +1,4 @@
 @import "tailwindcss";
-<<<<<<< HEAD
-
-:root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  color: #f5f5f5;
-  background: #090909;
-=======
 @import "../styles/theme.css";
 
 :root {
@@ -30,26 +23,12 @@
   color-scheme: dark;
   color: var(--text);
   background: var(--bg);
->>>>>>> 91e818deba04f2d5dc51508bbd700db716661172
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-<<<<<<< HEAD
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  min-width: 320px;
-  min-height: 100%;
-=======
 body {
   margin: 0;
   background: #0b0b0b !important;
@@ -141,15 +120,11 @@ body {
 
 .trainer-dashboard-shell h1,
 .trainer-dashboard-shell h2 {
->>>>>>> 91e818deba04f2d5dc51508bbd700db716661172
   margin: 0;
 }
 
 #root {
   width: 100%;
-<<<<<<< HEAD
-  min-height: 100vh;
-=======
   max-width: none;
   margin: 0;
   text-align: left;
@@ -218,5 +193,4 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
->>>>>>> 91e818deba04f2d5dc51508bbd700db716661172
 }
