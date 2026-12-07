@@ -1,27 +1,31 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/authContext'; 
 
-import { useAuth } from '../context/authContext.jsx';
+export const ProtectedRoute = ({ children, rolesPermitidos = [] }) => {
+  const { isAuthenticated, usuario, cargandoSesion, obtenerRutaInicioPorRol } = useAuth();
 
+  if (cargandoSesion) {
+    return (
+      <div className="d-flex justify-content-center align-items-center vh-100">
+        <div className="spinner-border text-warning" role="status">
+          <span className="visually-hidden">Verificando sesión...</span>
+        </div>
+      </div>
+    );
+  }
 
-function ProtectedRoute() {
-    
-    const { estaAutenticado, cargando } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
 
+  // Superusuario y Encargado TI tienen acceso libre al panel TIC/Admin
+  if (usuario?.rol === 'ADMIN' || usuario?.rol === 'ENCARGADO_TI') {
+    return children;
+  }
 
-    if (cargando) {
-        return (
-            <output className="d-flex justify-content-center align-items-center vh-100">
-                <div className="spinner-border text-primary" aria-hidden="true"></div>
-                <span className="visually-hidden">Cargando...</span>
-            </output>
-        );
-    }
+  if (rolesPermitidos.length > 0 && !rolesPermitidos.includes(usuario.rol)) {
+    return <Navigate to={obtenerRutaInicioPorRol(usuario.rol)} replace />;
+  }
 
-    if (!estaAutenticado) {
-        return <Navigate to="/login" replace />;
-    }
-
-    return <Outlet/>;
-}
-
-export default ProtectedRoute;
+  return children;
+};

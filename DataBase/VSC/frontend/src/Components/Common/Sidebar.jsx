@@ -1,6 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { Button } from "./ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 import { User, Sun, Moon, LogOut, ChevronDown, LayoutDashboard, Dumbbell } from "lucide-react";
 
 const GYM_BG = "https://images.unsplash.com/photo-1624948465121-96e87ae34a87?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx3b21hbiUyMGRyaW5raW5nJTIwd2F0ZXIlMjBneW0lMjBmaXRuZXNzfGVufDF8fHx8MTc4OTc2MjA0OHww&ixlib=rb-4.1.0&q=80&w=1080";
@@ -36,9 +34,9 @@ export function Navbar({ onNavigate, isLoggedIn = false, user, onLogout }) {
         <nav className="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-sm border-b border-primary/20">
             <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                    <Button type="button" variant="ghost" size="icon" onClick={toggleTheme} className="text-primary hover:bg-primary/10">
+                    <button type="button" aria-label="Cambiar tema" onClick={toggleTheme} className="text-primary hover:bg-primary/10">
                         {isDarkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
-                    </Button>
+                    </button>
                     <h1 className="text-2xl text-primary">GymLocator</h1>
                 </div>
 
@@ -87,30 +85,35 @@ export function Navbar({ onNavigate, isLoggedIn = false, user, onLogout }) {
                 </div>
             ) : (
                 /* ── Guest sheet ── */
-                <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                    <SheetTrigger className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 bg-primary text-black hover:bg-accent border-2 border-primary">
+                <>
+                    <button type="button" onClick={() => setIsSheetOpen(true)} className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors h-9 px-4 py-2 bg-primary text-black hover:bg-accent border-2 border-primary">
                         <User className="w-4 h-4" />
                         Mi Cuenta
-                    </SheetTrigger>
-                    <SheetContent className="p-0 border-l border-primary/30 overflow-hidden">
+                    </button>
+                    {isSheetOpen && (
+                    <div className="fixed inset-0 z-[60] bg-black/70" onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) setIsSheetOpen(false);
+                    }}>
+                    <section role="dialog" aria-modal="true" aria-labelledby="account-title" className="absolute inset-y-0 right-0 w-full max-w-md p-0 border-l border-primary/30 overflow-hidden">
                         {/* Gym background */}
                         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${GYM_BG})` }}/>
                         <div className="absolute inset-0 bg-black/78" />
 
                         {/* Foreground content */}
                         <div className="relative z-10 h-full flex flex-col px-6 py-8">
-                            <SheetHeader className="mb-8 text-left">
+                            <div className="mb-8 text-left">
                                 <div className="flex items-center gap-2 mb-3">
                                     <div className="w-9 h-9 rounded-xl bg-primary/20 border border-primary/40 flex items-center justify-center">
                                         <Dumbbell className="w-5 h-5 text-primary" />
                                     </div>
                                     <span className="text-primary text-xl font-medium">GymLocator</span>
                                 </div>
-                                <SheetTitle className="text-primary text-2xl">Mi Cuenta</SheetTitle>
-                                <SheetDescription className="text-primary/60">
+                                <h2 id="account-title" className="text-primary text-2xl">Mi Cuenta</h2>
+                                <p className="text-primary/60">
                                     Accede a tu cuenta o crea una nueva
-                                </SheetDescription>
-                            </SheetHeader>
+                                </p>
+                                <button type="button" aria-label="Cerrar" onClick={() => setIsSheetOpen(false)} className="absolute right-6 top-8 text-primary">×</button>
+                            </div>
 
                             <div className="flex flex-col gap-3">
                                 <button onClick={() => handleNavigation("login")} className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-black/50 hover:bg-black/70 border border-primary/30 hover:border-primary/60 text-primary transition-all text-sm font-medium">
@@ -148,8 +151,10 @@ export function Navbar({ onNavigate, isLoggedIn = false, user, onLogout }) {
                             <p className="text-primary/40 text-xs text-center">GymLocator · Bogotá, Colombia</p>
                         </div>
                     </div>
-                </SheetContent>
-            </Sheet>
+                </section>
+                </div>
+                )}
+            </>
         )}
         </div>
     </nav>

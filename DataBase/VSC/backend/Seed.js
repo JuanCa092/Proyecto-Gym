@@ -1,71 +1,67 @@
-/**
- * Script inicial (Seeder) para GYMLOCATOR.
- * Crea el usuario administrador principal con rol 'ADMIN' y contraseña encriptada (bcryptjs),
- * y registra una sede inicial vinculada a ese administrador.
- *
- * Ejecutar desde la carpeta backend/ con:
- *   node seed.js
- */
-
-const bcrypt = require('bcryptjs');
-const db = require('./src/config/db');
 require('dotenv').config();
+const bcrypt = require('bcryptjs');
+const pool = require('./src/config/db');
 
-async function ejecutarSeed() {
-    const connection = await db.getConnection();
+async function seedAdmin() {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
 
-    try {
-        console.log('Iniciando seed de GymLocator...');
-        await connection.beginTransaction();
+    const passwordHash = await bcrypt.hash('Admin123*', 10);
 
-        const adminEmail = 'admin@gymlocator.com';
-        const adminPasswordPlano = 'Admin123*';
+    // 1. Crear o actualizar el usuario Super Admin
+    await connection.query(
+      `INSERT INTO usuarios 
+        (nombre, apellido, tipo_doc, num_doc, email, telefono, password, rol, estado, intentos_fallidos, bloqueado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'ADMIN', 1, 0, 0)
+       ON DUPLICATE KEY UPDATE
+        nombre = VALUES(nombre),
+        apellido = VALUES(apellido),
+        password = VALUES(password),
+        rol = 'ADMIN',
+        estado = 1,
+        intentos_fallidos = 0,
+        bloqueado = 0`,
+      [
+        'Admin',
+        'GymLocator',
+        'CC',
+        '1000000001',
+        'admin@gymlocator.com',
+        '3000000001',
+        passwordHash,
+      ]
+    );
 
-        // 1. Verificar si el administrador ya existe para evitar duplicados
-        const [existente] = await connection.query(
-            'SELECT id_usuario FROM usuarios WHERE email = ? LIMIT 1',
-            [adminEmail]
-        );
+    // 2. Obtener el id_usuario recién creado o actualizado
+    const [[adminUser]] = await connection.query(
+      'SELECT id_usuario FROM usuarios WHERE email = ?',
+      ['admin@gymlocator.com']
+    );
 
-        if (existente.length > 0) {
-            console.log(`El usuario administrador (${adminEmail}) ya existe. No se realizaron cambios.`);
-            await connection.rollback();
-            return;
-        }
+    // 3. Vincularlo en empleados para que pueda usar funciones de Entrenador y Sedes
+    await connection.query(
+      `INSERT INTO empleados (id_usuario, cargo, especializacion, fecha_contratacion, estado)
+       VALUES (?, 'Administrador General', 'Todas las especialidades', CURDATE(), 1)
+       ON DUPLICATE KEY UPDATE
+        cargo = VALUES(cargo),
+        especializacion = VALUES(especializacion),
+        estado = 1`,
+      [adminUser.id_usuario]
+    );
 
-        // 2. Encriptar la contraseña con bcryptjs (10 rondas de salt)
-        const passwordHash = await bcrypt.hash(adminPasswordPlano, 10);
-
-        // 3. Insertar el usuario administrador con rol = 'ADMIN'
-        const [resultadoUsuario] = await connection.query(
-            `INSERT INTO usuarios (nombre, apellido, tipo_doc, num_doc, email, telefono, password, rol)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 'ADMIN')`,
-            ['Admin', 'Principal', 'CC', '1000000001', adminEmail, '3000000001', passwordHash]
-        );
-
-        const idAdmin = resultadoUsuario.insertId;
-
-        // 4. Crear una sede inicial vinculada al administrador
-        await connection.query(
-            `INSERT INTO sedes (nombre, localidad, admin_id, direccion, telefono)
-             VALUES (?, ?, ?, ?, ?)`,
-            ['GymLocator Suba', 'Suba', idAdmin, 'Av. Suba # 115-20', '6017654321']
-        );
-
-        await connection.commit();
-        console.log('Seed completado con éxito:');
-        console.log(`  - Correo Admin: ${adminEmail}`);
-        console.log(`  - Contraseña:   ${adminPasswordPlano}`);
-        console.log('  - Rol:          ADMIN');
-        console.log('  - Sede inicial: GymLocator Suba (Suba)');
-
-    } catch (error) {
-        await connection.rollback();
-        console.error('Error al ejecutar seed.js:', error);
-    } finally {
-        connection.release();
-        process.exit(0);
-    }
+    await connection.commit();
+    console.log('✅ Seed ejecutado: Superusuario ADMIN listo.');
+    console.log('   Correo: admin@gymlocator.com');
+    console.log('   Clave:  Admin123*');
+  } catch (error) {
+    await connection.rollback();
+    console.error('❌ Error al ejecutar seed.js:', error.message);
+  } finally {
+    connection.release();
+    await pool.end();
+    process.exit(0);
+  }
 }
 
-ejecutarSeed();
+seedAdmin();
