@@ -17,7 +17,6 @@ import {
   SEDES_INICIALES,
   CLASES_INICIALES,
   USUARIOS_INICIALES,
-  ENTRENADORES,
   ESPECIALIDADES,
   LOCALIDADES_BOGOTA,
   HORARIOS,
@@ -103,7 +102,7 @@ export default function AdminDashboard({
   horarios: _horarios = HORARIOS,
   duraciones: _duraciones = DURACIONES,
   niveles: _niveles = NIVELES,
-  entrenadores: _entrenadores = ENTRENADORES,
+  entrenadores: _entrenadores = EMPTY_LIST,
   onCrearSede: _onCrearSede = null,
   onActualizarSede: _onActualizarSede = null,
   onGuardarSede: _onGuardarSede = null,
@@ -123,7 +122,14 @@ export default function AdminDashboard({
   const horarios = HORARIOS
   const duraciones = DURACIONES
   const niveles = NIVELES
-  const entrenadores = ENTRENADORES
+  const entrenadores = usuarios
+    .filter((usuario) => usuario.rol === 'ENTRENADOR')
+    .map((usuario) => ({
+      id_empleado: usuario.id_usuario,
+      nombre: `${usuario.nombre ?? ''} ${usuario.apellido ?? ''}`.trim(),
+      especialidad: usuario.especializacion || usuario.especializaciones?.[0] || '',
+      bio: usuario.especializacion || '',
+    }))
   const onCrearSede = gym.crearSede
   const onActualizarSede = (sede) => gym.actualizarSede(sede.id_sede, sede)
   const onGuardarSede = (idSede, cambios) => gym.actualizarSede(idSede, cambios)

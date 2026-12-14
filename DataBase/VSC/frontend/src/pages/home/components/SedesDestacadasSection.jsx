@@ -44,47 +44,53 @@ export default function SedesDestacadasSection() {
         </p>
       </div>
 
-      <div className="row g-4">
-        {sedes.map((sede) => (
-          <div className="col-12 col-md-6 col-lg-4" key={sede.id_sede}>
-            <article className="gym-location-card card h-100 overflow-hidden">
-              {sede.imagen_url && (
-                <img src={sede.imagen_url} className="gym-location-image" alt={sede.nombre} />
-              )}
-              <div className="card-body">
-                <span className="badge mb-2 gym-location-badge">{sede.especialidad}</span>
-                <h3 className="h5 card-title">{sede.nombre}</h3>
-                <p className="small text-secondary mb-2">
-                  <i className="bi bi-geo-alt me-2"></i>
-                  {sede.direccion}, {sede.localidad}
-                </p>
-                <p className="small text-secondary mb-0">
-                  <i className="bi bi-clock me-2"></i>
-                  {sede.horario}
-                </p>
-                <button
-                  type="button"
-                  className="btn btn-brand btn-sm mt-3"
-                  onClick={() => setSedeActiva(sedeActiva?.id_sede === sede.id_sede ? null : sede)}
-                >
-                  {sedeActiva?.id_sede === sede.id_sede ? 'Ocultar clases' : 'Ver clases'}
-                </button>
-                {isAuthenticated && (
+      {sedes.length === 0 ? (
+        <div className="card p-4 text-center text-secondary">
+          Todavía no hay sedes publicadas.
+        </div>
+      ) : (
+        <div className="row g-4">
+          {sedes.map((sede) => (
+            <div className="col-12 col-md-6 col-lg-4" key={sede.id_sede}>
+              <article className="gym-location-card card h-100 overflow-hidden">
+                {sede.imagen_url && (
+                  <img src={sede.imagen_url} className="gym-location-image" alt={sede.nombre} />
+                )}
+                <div className="card-body">
+                  <span className="badge mb-2 gym-location-badge">{sede.especialidad}</span>
+                  <h3 className="h5 card-title">{sede.nombre}</h3>
+                  <p className="small text-secondary mb-2">
+                    <i className="bi bi-geo-alt me-2"></i>
+                    {sede.direccion}, {sede.localidad}
+                  </p>
+                  <p className="small text-secondary mb-0">
+                    <i className="bi bi-clock me-2"></i>
+                    {sede.horario}
+                  </p>
                   <button
                     type="button"
-                    className="btn btn-outline-warning btn-sm mt-3 ms-2"
-                    onClick={() => toggleSedeFavorita(usuario.id_usuario, sede.id_sede)}
+                    className="btn btn-brand btn-sm mt-3"
+                    onClick={() => setSedeActiva(sedeActiva?.id_sede === sede.id_sede ? null : sede)}
                   >
-                    {(sedesFavoritas || []).some(
-                      (favorita) => favorita.id_usuario === usuario.id_usuario && favorita.id_sede === sede.id_sede
-                    ) ? 'Quitar favorito' : 'Agregar favorito'}
+                    {sedeActiva?.id_sede === sede.id_sede ? 'Ocultar clases' : 'Ver clases'}
                   </button>
-                )}
-              </div>
-            </article>
-          </div>
-        ))}
-      </div>
+                  {isAuthenticated && (
+                    <button
+                      type="button"
+                      className="btn btn-outline-warning btn-sm mt-3 ms-2"
+                      onClick={() => toggleSedeFavorita(usuario.id_usuario, sede.id_sede)}
+                    >
+                      {(sedesFavoritas || []).some(
+                        (favorita) => favorita.id_usuario === usuario.id_usuario && favorita.id_sede === sede.id_sede
+                      ) ? 'Quitar favorito' : 'Agregar favorito'}
+                    </button>
+                  )}
+                </div>
+              </article>
+            </div>
+          ))}
+        </div>
+      )}
 
       {sedeActiva && (
         <div className="gym-location-card card mt-4 p-4">

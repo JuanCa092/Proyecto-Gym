@@ -1,12 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  SEDES_INICIALES,
-  CLASES_INICIALES,
-  USUARIOS_INICIALES,
-  HORARIOS_INICIALES,
-  RUTINAS_INICIALES,
-} from '../mocks/adminData';
-import {
+  crearDatosInicialesMock,
   cargarMockDatabase,
   guardarMockDatabase,
   crearUsuarioMock,
@@ -16,13 +10,6 @@ import {
 } from '../mocks/mockDatabase';
 
 const GymDataContext = createContext(null);
-const datosIniciales = () => ({
-  sedes: SEDES_INICIALES,
-  clases: CLASES_INICIALES,
-  usuarios: USUARIOS_INICIALES,
-  horarios: HORARIOS_INICIALES,
-  rutinas: RUTINAS_INICIALES,
-});
 
 export function GymDataProvider({ children }) {
   const [datos, setDatos] = useState(() => cargarMockDatabase());
@@ -302,7 +289,7 @@ export function GymDataProvider({ children }) {
     }));
   };
 
-  const resetDatosMock = () => setDatos(datosIniciales());
+  const resetDatosMock = () => setDatos(crearDatosInicialesMock());
 
   const value = useMemo(() => ({
     ...datos,

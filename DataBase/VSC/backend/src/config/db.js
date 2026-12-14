@@ -5,9 +5,10 @@
  */
 
 const mysql = require('mysql2/promise');
+const path = require('path');
 
-// Cargamos las variables definidas en el archivo Backend/.env
-require('dotenv').config();
+// Resolve the backend .env independently of the process working directory.
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
 // createPool crea un conjunto de conexiones reutilizables hacia MySQL
 const pool = mysql.createPool({

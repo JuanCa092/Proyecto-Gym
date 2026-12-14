@@ -6,7 +6,8 @@ import {
   USUARIOS_INICIALES,
 } from './adminData';
 
-export const MOCK_DB_KEY = 'gymlocator_mock_db_v2';
+const LEGACY_MOCK_DB_KEY = 'gymlocator_mock_db_v2';
+export const MOCK_DB_KEY = 'gymlocator_mock_db_v3';
 
 const clonar = (valor) => JSON.parse(JSON.stringify(valor));
 
@@ -16,45 +17,17 @@ export const crearDatosInicialesMock = () => ({
   horarios: clonar(HORARIOS_INICIALES),
   rutinas: clonar(RUTINAS_INICIALES),
   reservasMock: [],
-  reservasClases: [
-    {
-      id_reserva: 1,
-      id_usuario: 1,
-      id_horario: 1,
-      id_clase: 201,
-      id_sede: 101,
-      fecha_reserva: '2026-12-04',
-      estado: 'reservada',
-    },
-    {
-      id_reserva: 2,
-      id_usuario: 1,
-      id_horario: 3,
-      id_clase: 202,
-      id_sede: 102,
-      fecha_reserva: '2026-12-05',
-      estado: 'reservada',
-    },
-  ],
-  sedesFavoritas: [
-    { id_usuario: 1, id_sede: 101 },
-    { id_usuario: 1, id_sede: 102 },
-  ],
-  rutinasUsuario: clonar(RUTINAS_INICIALES).map((rutina) => ({
-    ...rutina,
-    asignada_por: rutina.id_usuario ? 'Entrenador' : 'GymLocator',
-  })),
-  planes: [
-    { id_plan: 1, nombre: 'Estándar', precio: 30000, clases: 15, descripcion: '15 clases al mes' },
-    { id_plan: 2, nombre: 'Premium', precio: 50000, clases: 30, descripcion: '30 clases al mes' },
-    { id_plan: 3, nombre: 'Entusiasta', precio: 100000, clases: null, descripcion: 'Clases ilimitadas' },
-  ],
+  reservasClases: [],
+  sedesFavoritas: [],
+  rutinasUsuario: [],
+  planes: [],
   membresiasUsuario: [],
   usuarios: clonar(USUARIOS_INICIALES),
 });
 
 export const cargarMockDatabase = () => {
   try {
+    localStorage.removeItem(LEGACY_MOCK_DB_KEY);
     const guardado = localStorage.getItem(MOCK_DB_KEY);
     if (guardado) {
       const datos = JSON.parse(guardado);

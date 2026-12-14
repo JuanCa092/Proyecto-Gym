@@ -62,6 +62,12 @@ export function TrainerDashboard({
     })),
     ejercicios: rutina.ejercicios || [],
   }));
+  const especialidadesDisponibles = specialties.length > 0
+    ? specialties
+    : [...new Set([
+        ...gym.clases.map((clase) => clase.especialidad),
+        ...gym.rutinas.map((rutina) => rutina.categoria),
+      ].filter(Boolean))];
   const clasesContexto = usuario?.rol === "ADMIN"
     ? gym.clases.map((clase) => ({
         id: clase.id_clase,
@@ -213,7 +219,7 @@ export function TrainerDashboard({
         return (
           <TrainerRoutinesView
             routines={routines}
-            specialties={specialties}
+            specialties={especialidadesDisponibles}
             difficulties={difficulties}
             durations={durations}
             onSaveRoutine={handleSaveRoutine}
@@ -298,12 +304,22 @@ export function TrainerDashboard({
           </div>
         </aside>
 
+        {sidebarOpen && (
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            className="trainer-sidebar-backdrop d-lg-none"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
         <div className="flex-grow-1 d-flex flex-column gl-min-w-0">
           <nav className="border-bottom">
             <div className="px-4 py-3 d-flex align-items-center gap-3">
               <button
                 type="button"
-                aria-label="Abrir menú"
+                aria-label={sidebarOpen ? "Cerrar menú" : "Abrir menú"}
+                aria-expanded={sidebarOpen}
                 onClick={() => setSidebarOpen((open) => !open)}
                 className="btn text-primary d-lg-none"
               >

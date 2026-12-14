@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Dumbbell, BarChart2, Plus, Clock, Pencil, Trash2 } from "lucide-react";
 import { RoutineForm } from "./RoutineForm";
-import { LEVEL_COLOR } from "./trainerConstants";
 
 export function TrainerRoutinesView({
   routines = [],
@@ -39,8 +38,8 @@ export function TrainerRoutinesView({
 
   return (
     <div className="flex-1 overflow-auto bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-8">
-        <div className="flex items-center justify-between mb-8">
+      <div className="trainer-routines-content max-w-4xl mx-auto px-6 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
             <h2 className="text-3xl text-foreground mb-1">Mis Rutinas</h2>
             <p className="text-muted-foreground">
@@ -49,7 +48,7 @@ export function TrainerRoutinesView({
           </div>
           <button
             onClick={handleOpenCreate}
-            className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-black px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
+            className="trainer-routines-create-button flex items-center gap-2 bg-primary hover:bg-primary/90 text-black px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
           >
             <Plus className="w-4 h-4" />
             Nueva Rutina
@@ -80,39 +79,52 @@ export function TrainerRoutinesView({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="trainer-routines-grid">
             {routines.map((r) => (
               <div
                 key={r.id}
-                className="bg-card border border-border rounded-2xl p-5 hover:border-primary/30 transition-colors"
+                className="trainer-routine-card bg-card border border-border rounded-2xl p-5 hover:border-primary/30 transition-colors"
               >
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <span className="text-xs bg-primary/10 text-primary border border-primary/20 px-2.5 py-0.5 rounded-full">
+                  <span className="trainer-routine-tag trainer-routine-specialty">
                     {r.specialty}
                   </span>
                   <span
-                    className={`text-xs border px-2.5 py-0.5 rounded-full ${
-                      LEVEL_COLOR[r.difficulty] || ""
-                    }`}
+                    className="trainer-routine-tag trainer-routine-level"
+                    data-level={r.difficulty}
                   >
                     {r.difficulty}
                   </span>
                 </div>
-                <h4 className="text-foreground font-medium mb-2">{r.name}</h4>
+                <h4 className="trainer-routine-title text-foreground font-medium mb-2">{r.name}</h4>
                 <p className="text-muted-foreground text-xs leading-relaxed line-clamp-2 mb-4">
                   {r.description}
                 </p>
                 {r.ejercicios?.length > 0 && (
                   <button
                     type="button"
-                    className="btn btn-sm btn-outline-warning mb-3"
-                    onClick={() => setDetalleRutina(detalleRutina?.id_rutina === r.id_rutina ? null : r)}
+                    className="trainer-routine-exercises-button mb-3"
+                    onClick={() =>
+                      setDetalleRutina(
+                        detalleRutina &&
+                          (detalleRutina.id_rutina ?? detalleRutina.id) ===
+                            (r.id_rutina ?? r.id)
+                          ? null
+                          : r
+                      )
+                    }
                   >
-                    {detalleRutina?.id_rutina === r.id_rutina ? 'Ocultar detalle' : 'Ver ejercicios'}
+                    {detalleRutina &&
+                    (detalleRutina.id_rutina ?? detalleRutina.id) ===
+                      (r.id_rutina ?? r.id)
+                      ? "Ocultar detalle"
+                      : "Ver ejercicios"}
                   </button>
                 )}
-                {detalleRutina?.id_rutina === r.id_rutina && (
-                  <div className="gym-location-card card p-3 mb-3">
+                {detalleRutina &&
+                  (detalleRutina.id_rutina ?? detalleRutina.id) ===
+                    (r.id_rutina ?? r.id) && (
+                  <div className="trainer-routine-exercises p-3 mb-3">
                     {(detalleRutina.ejercicios || []).map((ejercicio, index) => (
                       <p className="small mb-1" key={`${ejercicio.nombre}-${index}`}>
                         <strong>{ejercicio.nombre}</strong>
@@ -122,8 +134,8 @@ export function TrainerRoutinesView({
                     ))}
                   </div>
                 )}
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                <div className="trainer-routine-actions">
+                  <div className="trainer-routine-metrics flex flex-wrap gap-2 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3 text-primary" />
                       {r.duration}
@@ -136,7 +148,7 @@ export function TrainerRoutinesView({
                   </div>
                   <button
                     onClick={() => handleOpenEdit(r)}
-                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary border border-border hover:border-primary/40 px-2.5 py-1 rounded-lg transition-colors"
+                    className="trainer-routine-action-button trainer-routine-edit-button"
                   >
                     <Pencil className="w-3 h-3" /> Editar
                   </button>
@@ -144,9 +156,9 @@ export function TrainerRoutinesView({
                     <button
                       type="button"
                       onClick={() => onDeleteRoutine(r.id_rutina || r.id)}
-                      className="btn btn-sm btn-outline-danger ms-2"
+                      className="trainer-routine-action-button trainer-routine-delete-button"
                     >
-                      <Trash2 size={14} /> Eliminar
+                      <Trash2 size={14} /> <span>Eliminar</span>
                     </button>
                   )}
                 </div>

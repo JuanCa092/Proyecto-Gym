@@ -87,34 +87,42 @@ export default function Home() {
           Mostrando {filtradas.length} de {sedes.length} gimnasios
         </p>
 
-        <div className="row g-4">
-          {filtradas.map((sede) => (
-            <div className="col-12 col-md-6 col-lg-4" key={sede.id_sede}>
-              <article
-                className="public-sede-card card h-100"
-                role="link"
-                tabIndex={0}
-                onClick={() => navigate(`/sedes/${sede.id_sede}`)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') navigate(`/sedes/${sede.id_sede}`);
-                }}
-              >
-                {sede.imagen_url && (
-                  <SafeImage src={sede.imagen_url} alt={sede.nombre} className="public-sede-image" />
-                )}
-                <div className="card-body">
-                  <span className="public-sede-badge">
-                    <i className="bi bi-lightning-charge-fill me-1"></i>{sede.especialidad}
-                  </span>
-                  <h2 className="h5 mt-3 mb-3">{sede.nombre}</h2>
-                  <p><i className="bi bi-geo-alt-fill"></i><span>{sede.direccion}</span></p>
-                  <p><i className="bi bi-telephone-fill"></i><span>{sede.telefono}</span></p>
-                  <p><i className="bi bi-clock-fill"></i><span>{sede.horario}</span></p>
-                </div>
-              </article>
-            </div>
-          ))}
-        </div>
+        {filtradas.length === 0 ? (
+          <div className="card p-5 text-center text-secondary">
+            {sedes.length === 0
+              ? 'Todavía no hay sedes publicadas.'
+              : 'No se encontraron sedes con esos filtros.'}
+          </div>
+        ) : (
+          <div className="row g-4">
+            {filtradas.map((sede) => (
+              <div className="col-12 col-md-6 col-lg-4" key={sede.id_sede}>
+                <article
+                  className="public-sede-card card h-100"
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => navigate(`/sedes/${sede.id_sede}`)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') navigate(`/sedes/${sede.id_sede}`);
+                  }}
+                >
+                  {sede.imagen_url && (
+                    <SafeImage src={sede.imagen_url} alt={sede.nombre} className="public-sede-image" />
+                  )}
+                  <div className="card-body">
+                    <span className="public-sede-badge">
+                      <i className="bi bi-lightning-charge-fill me-1"></i>{sede.especialidad}
+                    </span>
+                    <h2 className="h5 mt-3 mb-3">{sede.nombre}</h2>
+                    <p><i className="bi bi-geo-alt-fill"></i><span>{sede.direccion}</span></p>
+                    <p><i className="bi bi-telephone-fill"></i><span>{sede.telefono}</span></p>
+                    <p><i className="bi bi-clock-fill"></i><span>{sede.horario}</span></p>
+                  </div>
+                </article>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </main>
   );

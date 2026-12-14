@@ -135,7 +135,7 @@ export function RoutineForm({
     ) : null;
 
   return (
-    <div className="bg-card border-2 border-primary/30 rounded-2xl p-6 mb-8">
+    <div className="trainer-routine-form-panel bg-card rounded-2xl p-6 mb-8">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-foreground flex items-center gap-2">
           {isEditing ? (
@@ -148,12 +148,16 @@ export function RoutineForm({
             </>
           )}
         </h3>
-        <button onClick={onCancel} type="button">
+        <button
+          type="button"
+          aria-label="Cerrar formulario de rutina"
+          onClick={onCancel}
+        >
           <X className="w-5 h-5 text-muted-foreground hover:text-foreground" />
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+      <div className="trainer-routine-form-grid gap-5 mb-6">
         {/* Nombre */}
         <div className="md:col-span-2">
           <label className="text-sm text-muted-foreground mb-1.5 block">
@@ -263,7 +267,7 @@ export function RoutineForm({
             <button
               type="button"
               onClick={addStep}
-              className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 border border-primary/30 hover:border-primary/60 px-2.5 py-1 rounded-lg transition-colors"
+              className="trainer-routine-add-step-button flex items-center gap-1 text-xs"
             >
               <Plus className="w-3 h-3" /> Añadir paso
             </button>
@@ -274,7 +278,7 @@ export function RoutineForm({
           {routineForm.steps.map((step, idx) => (
             <div
               key={idx}
-              className="bg-background border border-border rounded-xl p-4"
+              className="trainer-routine-step-card bg-background rounded-xl p-4"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -296,7 +300,7 @@ export function RoutineForm({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="trainer-routine-step-grid gap-3">
                 {/* Nombre del ejercicio */}
                 <div className="sm:col-span-2">
                   <label className="text-xs text-muted-foreground mb-1 block">
@@ -408,7 +412,7 @@ export function RoutineForm({
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-xl border border-border text-muted-foreground hover:text-foreground text-sm transition-colors"
+          className="trainer-routine-cancel-button px-4 py-2 rounded-xl text-sm transition-colors"
         >
           Cancelar
         </button>

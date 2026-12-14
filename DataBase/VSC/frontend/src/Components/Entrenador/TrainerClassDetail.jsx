@@ -66,6 +66,7 @@ export function TrainerClassDetail({
       <div className="max-w-4xl mx-auto px-6 py-8">
         {/* Volver */}
         <button
+          type="button"
           onClick={() => {
             setShowAssign(false);
             setAssignError("");
@@ -188,6 +189,8 @@ export function TrainerClassDetail({
                   </strong>
                 </p>
                 <button
+                  type="button"
+                  aria-label="Cerrar selector de rutinas"
                   onClick={() => {
                     setShowAssign(false);
                     setAssignError("");
@@ -219,7 +222,7 @@ export function TrainerClassDetail({
                     <button
                       key={r.id}
                       onClick={() => handleAssign(r.id)}
-                      className="w-full flex items-center gap-3 p-3 bg-background hover:bg-primary/5 border border-border hover:border-primary/30 rounded-xl text-left transition-all group"
+                      className="trainer-class-routine-option w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all group"
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-foreground text-sm font-medium">
@@ -261,8 +264,10 @@ export function TrainerClassDetail({
                     </p>
                   </div>
                   <button
+                    type="button"
+                    aria-label="Quitar rutina asignada"
                     onClick={handleUnassign}
-                    className="w-7 h-7 rounded-lg border border-border hover:border-destructive/40 flex items-center justify-center text-muted-foreground hover:text-destructive transition-all"
+                    className="trainer-routine-icon-button w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive transition-all"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

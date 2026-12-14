@@ -7,11 +7,7 @@ export default function MembresiasPage() {
   const gym = useGymData();
   const { usuario, isAuthenticated } = useAuth();
   const [mensaje, setMensaje] = useState('');
-  const planes = gym.planes || [
-    { id_plan: 1, nombre: 'Estándar', precio: 30000, clases: 15, descripcion: '15 clases al mes' },
-    { id_plan: 2, nombre: 'Premium', precio: 50000, clases: 30, descripcion: '30 clases al mes' },
-    { id_plan: 3, nombre: 'Entusiasta', precio: 100000, clases: null, descripcion: 'Clases ilimitadas' },
-  ];
+  const planes = Array.isArray(gym.planes) ? gym.planes : [];
 
   const elegirPlan = (plan) => {
     if (!isAuthenticated) {
@@ -34,25 +30,31 @@ export default function MembresiasPage() {
 
         {mensaje && <div className="alert alert-dark border-warning">{mensaje}</div>}
 
-        <div className="row g-4 mt-2">
-          {planes.map((plan) => (
-            <div className="col-12 col-md-4" key={plan.id_plan}>
-              <article className="public-plan-card">
-                <header>{plan.nombre}</header>
-                <div className="public-plan-body">
-                  <h2>${Number(plan.precio).toLocaleString('es-CO')} <small>/mes</small></h2>
-                  <p className="text-secondary">Pesos colombianos · Facturación mensual</p>
-                  <ul>
-                    <li><i className="bi bi-check-circle-fill"></i>{plan.descripcion}</li>
-                    <li><i className="bi bi-check-circle-fill"></i>Acceso a clases disponibles</li>
-                    <li><i className="bi bi-check-circle-fill"></i>Registro en tu perfil</li>
-                  </ul>
-                  <button type="button" onClick={() => elegirPlan(plan)}>Elegir {plan.nombre} →</button>
-                </div>
-              </article>
-            </div>
-          ))}
-        </div>
+        {planes.length === 0 ? (
+          <div className="card p-5 mt-4 text-center text-secondary">
+            Todavía no hay membresías disponibles.
+          </div>
+        ) : (
+          <div className="row g-4 mt-2">
+            {planes.map((plan) => (
+              <div className="col-12 col-md-4" key={plan.id_plan}>
+                <article className="public-plan-card">
+                  <header>{plan.nombre}</header>
+                  <div className="public-plan-body">
+                    <h2>${Number(plan.precio).toLocaleString('es-CO')} <small>/mes</small></h2>
+                    <p className="text-secondary">Pesos colombianos · Facturación mensual</p>
+                    <ul>
+                      <li><i className="bi bi-check-circle-fill"></i>{plan.descripcion}</li>
+                      <li><i className="bi bi-check-circle-fill"></i>Acceso a clases disponibles</li>
+                      <li><i className="bi bi-check-circle-fill"></i>Registro en tu perfil</li>
+                    </ul>
+                    <button type="button" onClick={() => elegirPlan(plan)}>Elegir {plan.nombre} →</button>
+                  </div>
+                </article>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </main>
   );
